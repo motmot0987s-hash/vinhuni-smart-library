@@ -15,7 +15,12 @@
 <script>
 'use strict'
 const app=document.getElementById('app')
-const catalogClient=window.openSmartLibAuth?.()
+const auth=window.openSmartLibAuth?.()
+const catalogClient=auth
+let account=null, recovery=false, signedInNotice=''
+const authViews=new Set(['login','register','forgot','reset'])
+const authMessage=()=>signedInNotice?note(esc(signedInNotice)):''
+const returnUrl=new URL(location.pathname,location.origin).href
 let onlineCatalog=null, catalogFailed=false
 const icons={book:'M3 5c4-1 6 0 9 2v13c-3-2-5-3-9-2z M21 5c-4-1-6 0-9 2v13c3-2 5-3 9-2z',home:'M3 10l9-7 9 7 M5 9v11h5v-6h4v6h5V9',search:'M15 15l5 5 M16 10a6 6 0 1 1-12 0 6 6 0 0 1 12 0',user:'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 21a8 8 0 0 1 16 0',back:'M20 12H4m7-7-7 7 7 7',bell:'M6 9a6 6 0 1 1 12 0v5l2 3H4l2-3z M10 21h4',database:'M3 6a9 3 0 1 0 18 0 9 3 0 1 0-18 0 M3 6v12a9 3 0 0 0 18 0V6 M3 12a9 3 0 0 0 18 0'}
 const icon=name=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[name]}"/></svg>`
@@ -24,7 +29,7 @@ const books=[
 {title:'Cấu trúc dữ liệu và giải thuật',cover:'Cấu trúc dữ liệu',unit:'Bộ môn Khoa học máy tính',place:'Tầng 2 · Kệ B1',stock:'0 / 4 bản',tone:'brown'},
 {title:'Hệ quản trị cơ sở dữ liệu',cover:'Hệ quản trị cơ sở dữ liệu',unit:'Bộ môn Công nghệ phần mềm',place:'Tầng 2 · Kệ A3',stock:'2 / 4 bản',tone:'green'}
 ]
-const state={view:'home',tab:'loan',book:0,name:'An Nguyễn',email:'an@example.com',card:'issued',borrow:'',reserve:'ready',due:'28/11/2026',renewed:false,returning:false,paid:false,method:'Tiền mặt tại quầy'}
+const state={view:'register',tab:'loan',book:0,name:'',email:'',card:'none',borrow:'',reserve:'ready',due:'28/11/2026',renewed:false,returning:false,paid:false,method:'Tiền mặt tại quầy'}
 const esc=value=>String(value).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))
 const button=(label,action,cls='primary')=>`<button type="button" class="${cls}" data-go="${action}">${label}</button>`
 const submit=label=>`<button class="primary" type="submit">${label}</button>`
@@ -75,9 +80,9 @@ function render(){
  case 'return':
  title='Yêu cầu trả sách';back='mine';active='mine';content=`<h1>Xác nhận yêu cầu trả</h1>${bookCard(books[2],pill('Trong hạn'))}${rows(['Hạn trả',state.due],['Điểm trả','Quầy lưu thông · Tầng 1'])}${note('Mang sách đến quầy. Giao dịch hoàn tất khi thư viện xác nhận đã nhận sách.')}${actions(button('Gửi yêu cầu trả','return-send'))}`;break
  case 'account':
- active='account';content=`<h1>Tài khoản</h1>${card()}${menu([['Chỉnh sửa hồ sơ','profile'],['Thẻ thư viện','card'],['Tiền phạt và thanh toán','fines'],['Phản hồi và hỗ trợ','support'],['Đăng xuất','login']])}`;break
+ active='account';content=`<h1>Tài khoản</h1>${card()}${menu([['Chỉnh sửa hồ sơ','profile'],['Thẻ thư viện','card'],['Tiền phạt và thanh toán','fines'],['Phản hồi và hỗ trợ','support'],['Đăng xuất','logout']])}`;break
  case 'profile':
- title='Chỉnh sửa hồ sơ';back='account';active='account';content=`<h1>Hồ sơ độc giả</h1>${form('profile',field('Họ và tên','name','','text',state.name)+field('Email liên hệ','email','','email',state.email)+rows(['Mã độc giả','DG001'],['Nhóm độc giả','Sinh viên']),'Lưu thay đổi')}`;break
+ title='Chỉnh sửa hồ sơ';back='account';active='account';content=`<h1>Hồ sơ độc giả</h1>${form('profile',field('Họ và tên','name','','text',state.name)+rows(['Email liên hệ',esc(state.email)])+rows(['Mã độc giả','DG001'],['Nhóm độc giả','Sinh viên']),'Lưu thay đổi')}`;break
  case 'card':
  title='Thẻ thư viện';back='account';active='account'
  if(state.card==='issued')content=`<h1>Thẻ của bạn</h1>${card()}${rows(['Tình trạng','Đã cấp thẻ'],['Loại thẻ','Thẻ độc giả'])}`
@@ -97,20 +102,26 @@ function render(){
  case 'notifications':
  title='Thông báo';back='home';active='home';content=`<h1>Thông báo</h1><h2>Gần đây</h2>${menu([['Sách sắp đến hạn','mine'],['Sách đặt trước đã sẵn sàng','tab-reserve']])}`;break
  case 'login':
- content=`<div class="hero">Cổng<br>thư viện</div><h1>Đăng nhập</h1><p>Sử dụng tài khoản thư viện của bạn.</p>${form('login',field('Email','email','Nhập địa chỉ email','email')+field('Mật khẩu','pass','Nhập mật khẩu','password')+button('Quên mật khẩu?','forgot','link'),'Đăng nhập')}${button('Đăng ký độc giả','register','link')}`;break
+ content=`<div class="hero">Cổng<br>thư viện</div><h1>Đăng nhập</h1><p>Sử dụng tài khoản thư viện của bạn.</p>${authMessage()}${form('login',field('Email','email','Nhập địa chỉ email','email')+field('Mật khẩu','pass','Nhập mật khẩu','password')+button('Quên mật khẩu?','forgot','link'),'Đăng nhập')}${button('Đăng ký độc giả','register','link')}`;break
  case 'register':
- back='login';content=`<h1>Đăng ký</h1><p>Tạo tài khoản dành cho độc giả thư viện.</p>${form('register',field('Họ và tên','name','Nhập họ và tên')+field('Email','email','Nhập địa chỉ email','email')+field('Mật khẩu','pass','Nhập mật khẩu','password')+field('Xác nhận mật khẩu','confirm','Nhập lại mật khẩu','password'),'Tạo tài khoản')}`;break
+ back='login';content=`<h1>Đăng ký</h1><p>Tạo tài khoản dành cho độc giả thư viện.</p>${authMessage()}${form('register',field('Họ và tên','name','Nhập họ và tên')+field('Email','email','Nhập địa chỉ email','email')+field('Mật khẩu','pass','Nhập mật khẩu','password')+field('Xác nhận mật khẩu','confirm','Nhập lại mật khẩu','password'),'Tạo tài khoản')}${button('Đã có tài khoản? Đăng nhập','login','link')}`;break
  case 'forgot':
- title='Khôi phục tài khoản';back='login';content=`<h1>Quên mật khẩu?</h1><p>Nhập email đã đăng ký. Mã xác minh mô phỏng: 123456.</p>${form('forgot',field('Email đăng ký','email','Nhập địa chỉ email','email'),'Tiếp tục')}`;break
- case 'verify':
- title='Xác minh tài khoản';back='forgot';content=`<h1>Xác minh email</h1><p>Nhập mã xác minh gồm 6 chữ số.</p>${form('verify',field('Mã xác minh','code','Nhập mã xác minh'),'Xác minh')}`;break
+ title='Khôi phục tài khoản';back='login';content=`<h1>Quên mật khẩu?</h1><p>Nhập email đã đăng ký để nhận link đặt lại mật khẩu.</p>${authMessage()}${form('forgot',field('Email đăng ký','email','Nhập địa chỉ email','email'),'Tiếp tục')}`;break
  case 'reset':
- title='Khôi phục tài khoản';back='login';content=`<h1>Đặt lại mật khẩu</h1><p>Chọn mật khẩu mới cho tài khoản thư viện.</p>${form('reset',field('Mật khẩu mới','pass','Nhập mật khẩu mới','password')+field('Xác nhận mật khẩu','confirm','Nhập lại mật khẩu','password'),'Lưu mật khẩu mới')}`;break
+ title='Khôi phục tài khoản';back='login';content=`<h1>Đặt lại mật khẩu</h1><p>Chọn mật khẩu mới cho tài khoản thư viện.</p>${authMessage()}${form('reset',field('Mật khẩu mới','pass','Nhập mật khẩu mới','password')+field('Xác nhận mật khẩu','confirm','Nhập lại mật khẩu','password'),'Lưu mật khẩu mới')}`;break
  }
  app.classList.toggle('wide',v==='counter')
  app.innerHTML=`<header>${back?button(icon('back'),back,'symbol'):icon('book')}${title}${v==='home'?'<span class="end">'+button(icon('bell'),'notifications','symbol')+'</span>':''}${v==='counter'?'<span class="end">Quầy lưu thông / Thủ thư</span>':''}</header><main class="${v==='counter'?'counter':v==='home'?'home-layout':''}">${content}</main>${active?nav(active):''}`
 }
+async function logout(){
+ const {error}=await auth.auth.signOut()
+ if(error){alert('Chưa đăng xuất được. Vui lòng thử lại.');return}
+ location.replace(returnUrl)
+}
 function go(action){
+ if(action==='logout'&&account){void logout();return}
+ if((!account&&!authViews.has(action))||(action==='reset'&&!recovery))return
+ signedInNotice=''
  if(action.startsWith('book-')){state.book=Number(action.slice(5));state.selectedBook=(onlineCatalog??books)[state.book];if(!state.selectedBook)return;state.view='detail'}
  else if(action.startsWith('tab-')){state.tab=action.slice(4);state.view='mine'}
  else switch(action){
@@ -133,35 +144,73 @@ app.addEventListener('input',e=>{
  const query=e.target.value.trim().toLocaleLowerCase('vi')
  document.getElementById('results').innerHTML=catalogList(query)
 })
-app.addEventListener('submit',e=>{
+function setAccount(user){
+ account=user
+ if(user){
+  state.name=user.user_metadata?.full_name||user.email||'Độc giả'
+  state.email=user.email
+ }
+}
+function showAuthMessage(message){
+ signedInNotice=message
+ render()
+}
+app.addEventListener('submit',async e=>{
  e.preventDefault()
- const data=new FormData(e.target),kind=e.target.dataset.form
- if((kind==='register'||kind==='reset')&&data.get('pass')!==data.get('confirm')){
- const field=e.target.elements.confirm
- field.setCustomValidity('Mật khẩu xác nhận chưa khớp.')
- field.reportValidity()
- field.addEventListener('input',()=>field.setCustomValidity(''),{once:true})
- return
+ const form=e.target,data=new FormData(form),kind=form.dataset.form
+ const password=data.get('pass'),email=String(data.get('email')||'').trim()
+ if((kind==='register'||kind==='reset')&&(password.length<8||password!==data.get('confirm'))){
+  showAuthMessage('Mật khẩu cần ít nhất 8 ký tự và hai ô phải khớp.');return
  }
- if(kind==='verify'&&data.get('code')!=='123456'){
- const field=e.target.elements.code
- field.setCustomValidity('Mã mô phỏng là 123456.')
- field.reportValidity()
- field.addEventListener('input',()=>field.setCustomValidity(''),{once:true})
- return
- }
- switch(kind){
- case 'profile':state.name=data.get('name');state.email=data.get('email');go('account');break
- case 'card':state.card='pending';go('card');break
- case 'pay':state.method=data.get('method');state.paid=true;go('receipt');break
- case 'register':state.name=data.get('name');state.email=data.get('email');state.card='none';go('home');break
- case 'support':go('support-sent');break
- case 'forgot':go('verify');break
- case 'verify':go('reset');break
- case 'reset':go('login');break
- case 'login':go('home');break
- }
+ if(kind==='card'){state.card='pending';go('card');return}
+ if(kind==='pay'){state.method=data.get('method');state.paid=true;go('receipt');return}
+ if(kind==='support'){go('support-sent');return}
+ if(!auth){showAuthMessage('Ứng dụng chưa kết nối Supabase.');return}
+ form.querySelector('[type=submit]').disabled=true
+ try{
+  let result
+  switch(kind){
+  case 'register':
+   if(!String(data.get('name')).trim()){showAuthMessage('Vui lòng nhập họ và tên.');return}
+   result=await auth.auth.signUp({email,password,options:{data:{full_name:String(data.get('name')).trim()},emailRedirectTo:returnUrl}})
+   if(!result.error){
+    if(result.data.session){setAccount(result.data.user);state.card='none';go('home')}
+    else{go('login');showAuthMessage('Nếu email có thể đăng ký, hãy mở thư xác nhận rồi đăng nhập.')}
+   }break
+  case 'login':
+   result=await auth.auth.signInWithPassword({email,password})
+   if(!result.error){setAccount(result.data.user);go('home')}
+   break
+  case 'forgot':
+   result=await auth.auth.resetPasswordForEmail(email,{redirectTo:returnUrl})
+   if(!result.error)showAuthMessage('Nếu email có tài khoản, bạn sẽ nhận được thư đặt lại mật khẩu.')
+   break
+  case 'reset':
+   if(!recovery)return
+   result=await auth.auth.updateUser({password})
+   if(!result.error){recovery=false;go('home')}
+   break
+  case 'profile':
+   result=await auth.auth.updateUser({data:{full_name:String(data.get('name')).trim()}})
+   if(!result.error){setAccount(result.data.user);go('account')}
+   else alert('Chưa lưu được hồ sơ. Vui lòng thử lại.')
+   return
+  }
+  if(result?.error){
+   const messages={invalid_credentials:'Email hoặc mật khẩu chưa đúng.',email_not_confirmed:'Hãy xác nhận email trước khi đăng nhập.',over_email_send_rate_limit:'Đã đạt giới hạn gửi email. Vui lòng thử lại sau.'}
+   showAuthMessage(messages[result.error.code]||'Không thể hoàn tất thao tác. Vui lòng kiểm tra thông tin và thử lại.')
+  }
+ }catch{showAuthMessage('Không kết nối được hệ thống tài khoản. Vui lòng thử lại.')}
+ finally{if(form.isConnected)form.querySelector('[type=submit]').disabled=false}
 })
+if(auth){
+ auth.auth.onAuthStateChange((event,session)=>{
+  setAccount(session?.user??null)
+  if(event==='PASSWORD_RECOVERY'){recovery=true;state.view='reset';render();return}
+  if(event==='INITIAL_SESSION'&&account&&!recovery){state.view='home';render()}
+  if(event==='SIGNED_OUT'){recovery=false;state.view='register';render()}
+ })
+}else signedInNotice='Ứng dụng chưa được cấu hình kết nối tài khoản.'
 async function loadPublicCatalog(){
  try{
   if(!catalogClient)throw new Error('Missing catalog connection')
