@@ -30,7 +30,7 @@ const books=[
 {title:'Cấu trúc dữ liệu và giải thuật',cover:'Cấu trúc dữ liệu',unit:'Bộ môn Khoa học máy tính',place:'Tầng 2 · Kệ B1',stock:'0 / 4 bản',tone:'brown'},
 {title:'Hệ quản trị cơ sở dữ liệu',cover:'Hệ quản trị cơ sở dữ liệu',unit:'Bộ môn Công nghệ phần mềm',place:'Tầng 2 · Kệ A3',stock:'2 / 4 bản',tone:'green'}
 ]
-const state={view:'register',tab:'loan',book:0,name:'',email:'',card:'none',borrow:'',reserve:'ready',due:'28/11/2026',renewed:false,returning:false,paid:false,method:'Tiền mặt tại quầy'}
+const state={view:'register',studentId:'',cohort:'',tab:'loan',book:0,name:'',email:'',card:'none',borrow:'',reserve:'ready',due:'28/11/2026',renewed:false,returning:false,paid:false,method:'Tiền mặt tại quầy'}
 const esc=value=>String(value).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))
 const button=(label,action,cls='primary')=>`<button type="button" class="${cls}" data-go="${action}">${label}</button>`
 const submit=label=>`<button class="primary" type="submit">${label}</button>`
@@ -47,7 +47,9 @@ function catalogList(query='',limit=Infinity){
  const list=onlineCatalog??(catalogFailed?books:[])
  return list.map((book,i)=>[book,i]).filter(([b])=>[b.title,b.unit,b.place].join(' ').toLocaleLowerCase('vi').includes(query)).slice(0,limit).map(([b,i])=>bookLink(b,i)).join('')||note(!onlineCatalog&&!catalogFailed?'Đang tải danh mục sách…':'Không tìm thấy sách phù hợp.')
 }
-const card=()=>`<div class="card dark"><div class="eyebrow">THẺ THƯ VIỆN</div><strong>${esc(state.name)}</strong><p>DG001 · Sinh viên</p>${pill(state.card==='issued'?'Còn hiệu lực':state.card==='pending'?'Chờ xét duyệt':'Chưa có thẻ',state.card!=='issued')}</div>`
+const studentInfo=()=>state.studentId?esc(state.studentId)+' · Khóa '+esc(state.cohort):'Chưa khai báo mã sinh viên'
+const studentFields=()=>field('Mã sinh viên','student_id','Nhập mã sinh viên','text',state.studentId)+field('Khóa','cohort','Ví dụ: 65','text',state.cohort)
+const card=()=>`<div class="card dark"><div class="eyebrow">THẺ THƯ VIỆN</div><strong>${esc(state.name)}</strong><p>${studentInfo()}</p>${pill(state.card==='issued'?'Còn hiệu lực':state.card==='pending'?'Chờ xét duyệt':'Chưa có thẻ',state.card!=='issued')}</div>`
 const form=(id,fields,label)=>`<form data-form="${id}" style="display:flex;flex:1;flex-direction:column;gap:16px">${fields}${actions(submit(label))}</form>`
 const menu=items=>`<div class="card menu">${items.map(([l,a])=>button(`<span>${l}</span><span aria-hidden="true">›</span>`,a,'')).join('')}</div>`
 const search=()=>'<input class="search" aria-label="Tìm sách" id="search" placeholder="Tìm theo tên sách, tác giả...">'
@@ -64,11 +66,11 @@ function render(){
  case 'detail':
  title='Chi tiết sách';back='search';active='search';content=`${bookCard(b,pill(soldOut?'Đang được mượn':'Có thể mượn',soldOut),true)}<h2>Tình trạng tại thư viện</h2>${rows(['Vị trí',esc(b.place)],['Số bản còn lại',b.stock])}${soldOut?note('Tất cả các bản đang được mượn. Bạn có thể đăng ký vào hàng chờ.'):'<h2>Giới thiệu sách</h2><p>Giáo trình trình bày kiến thức nền tảng qua các bài tập thực hành.</p>'}${actions(button(soldOut?'Đặt trước sách':'Yêu cầu mượn',soldOut?'reserve-now':'borrow'))}`;break
  case 'borrow':
- title='Yêu cầu mượn';back='detail';active='search';content=`<h1>Xác nhận yêu cầu mượn</h1>${bookCard(b,pill('Có thể mượn'))}${rows(['Thẻ độc giả','DG001 · Còn hiệu lực'],['Điểm nhận','Quầy lưu thông · Tầng 1'],['Số lượng','1 cuốn'])}${note('Mang thẻ đến quầy nhận sách sau khi yêu cầu được thư viện tiếp nhận.')}${actions(button('Xác nhận yêu cầu','borrow-send'))}`;break
+ title='Yêu cầu mượn';back='detail';active='search';content=`<h1>Xác nhận yêu cầu mượn</h1>${bookCard(b,pill('Có thể mượn'))}${rows(['Thẻ độc giả',studentInfo()],['Điểm nhận','Quầy lưu thông · Tầng 1'],['Số lượng','1 cuốn'])}${note('Mang thẻ đến quầy nhận sách sau khi yêu cầu được thư viện tiếp nhận.')}${actions(button('Xác nhận yêu cầu','borrow-send'))}`;break
  case 'borrow-sent':
  title='Yêu cầu mượn';back='home';active='mine';content=`<h1>Đã gửi yêu cầu mượn</h1>${rows(['Mã yêu cầu','YC-001'],['Trạng thái','Chờ xác nhận'])}${actions(button('Mở quầy thủ thư','counter'))}`;break
  case 'counter':
- title='THƯ VIỆN THÔNG MINH';back='home';content=`<span class="eyebrow">MƯỢN SÁCH TẠI QUẦY</span><h1>Xác nhận yêu cầu mượn</h1><div class="row"><p>Yêu cầu YC-001</p>${pill(state.borrow==='approved'?'Đã xác nhận':'Chờ xác nhận',state.borrow!=='approved')}</div><div class="counter-grid"><div class="card"><span class="eyebrow">ĐỘC GIẢ</span><h1 class="spaced">${esc(state.name)}</h1><p>DG001 · Sinh viên</p>${pill('Thẻ còn hiệu lực')}</div><div class="card"><span class="eyebrow">CUỐN SÁCH TẠI QUẦY</span><div class="book spaced">${bookBody(b,'<p>Mã cuốn '+(state.book===0?'CS001':'HQ001')+' · '+b.place+'</p>'+pill('Đủ điều kiện cho mượn'),true)}</div></div></div><div class="facts"><div><span>Ngày mượn</span><b>25/11/2026</b></div><div><span>Hạn trả dự kiến</span><b>09/12/2026</b></div><div><span>Số lượng</span><b>1 cuốn</b></div></div><div class="counter-footer"><p>Sau khi đối chiếu thẻ và giao sách, xác nhận để lập phiếu mượn.</p>${state.borrow==='approved'?note('Đã lập phiếu mượn.',true):button('Xác nhận cho mượn','approve')}</div>`;break
+ title='THƯ VIỆN THÔNG MINH';back='home';content=`<span class="eyebrow">MƯỢN SÁCH TẠI QUẦY</span><h1>Xác nhận yêu cầu mượn</h1><div class="row"><p>Yêu cầu YC-001</p>${pill(state.borrow==='approved'?'Đã xác nhận':'Chờ xác nhận',state.borrow!=='approved')}</div><div class="counter-grid"><div class="card"><span class="eyebrow">ĐỘC GIẢ</span><h1 class="spaced">${esc(state.name)}</h1><p>${studentInfo()}</p>${pill('Thông tin tự khai',true)}</div><div class="card"><span class="eyebrow">CUỐN SÁCH TẠI QUẦY</span><div class="book spaced">${bookBody(b,'<p>Mã cuốn '+(state.book===0?'CS001':'HQ001')+' · '+b.place+'</p>'+pill('Đủ điều kiện cho mượn'),true)}</div></div></div><div class="facts"><div><span>Ngày mượn</span><b>25/11/2026</b></div><div><span>Hạn trả dự kiến</span><b>09/12/2026</b></div><div><span>Số lượng</span><b>1 cuốn</b></div></div><div class="counter-footer"><p>Sau khi đối chiếu thẻ và giao sách, xác nhận để lập phiếu mượn.</p>${state.borrow==='approved'?note('Đã lập phiếu mượn.',true):button('Xác nhận cho mượn','approve')}</div>`;break
  case 'mine':{
  active='mine';const tabs=[['loan','Đang mượn'],['reserve','Đặt trước'],['history','Lịch sử']]
  content=`<h1>Sách của tôi</h1><div class="tabs">${tabs.map(([k,l])=>button(l,'tab-'+k,k===state.tab?'active':'')).join('')}</div>`
@@ -83,11 +85,11 @@ function render(){
  case 'account':
  active='account';content=`<h1>Tài khoản</h1>${card()}${menu([['Chỉnh sửa hồ sơ','profile'],['Thẻ thư viện','card'],['Tiền phạt và thanh toán','fines'],['Phản hồi và hỗ trợ','support'],['Đăng xuất','logout']])}`;break
  case 'profile':
- title='Chỉnh sửa hồ sơ';back='account';active='account';content=`<h1>Hồ sơ độc giả</h1>${form('profile',field('Họ và tên','name','','text',state.name)+rows(['Email liên hệ',esc(state.email)])+rows(['Mã độc giả','DG001'],['Nhóm độc giả','Sinh viên']),'Lưu thay đổi')}`;break
+ title='Chỉnh sửa hồ sơ';back='account';active='account';content=`<h1>Hồ sơ độc giả</h1>${form('profile',field('Họ và tên','name','','text',state.name)+rows(['Email liên hệ',esc(state.email)])+studentFields(),'Lưu thay đổi')}`;break
  case 'card':
  title='Thẻ thư viện';back='account';active='account'
  if(state.card==='issued')content=`<h1>Thẻ của bạn</h1>${card()}${rows(['Tình trạng','Đã cấp thẻ'],['Loại thẻ','Thẻ độc giả'])}`
- else if(state.card==='pending')content=`<h1>Yêu cầu cấp thẻ</h1><div>${pill('Chờ xét duyệt',true)}</div>${rows(['Hồ sơ','Đăng ký cấp thẻ'],['Người đăng ký',esc(state.name)],['Trạng thái','Đã gửi yêu cầu'])}${note('Thư viện sẽ kiểm tra hồ sơ. Bạn có thể theo dõi kết quả tại mục Thẻ thư viện.')}${actions(button('Về tài khoản','account'))}`
+ else if(state.card==='pending')content=`<h1>Yêu cầu cấp thẻ</h1><div>${pill('Chờ xét duyệt',true)}</div>${rows(['Người đăng ký',esc(state.name)],['Mã sinh viên và khóa',studentInfo()],['Trạng thái','Thông tin tự khai'])}${note('Thông tin thẻ đã lưu. Chưa có xác minh từ nhà trường.')}${actions(button('Về tài khoản','account'))}`
  else content=`<h1>Đăng ký cấp thẻ</h1><div>${pill('Chưa có thẻ',true)}</div><p>Xác nhận thông tin để thư viện xét cấp thẻ.</p>${form('card',field('Họ và tên','name','Nhập họ và tên')+field('Mã sinh viên / bạn đọc','id','Nhập mã của bạn')+field('Email liên hệ','email','Nhập địa chỉ email','email'),'Gửi yêu cầu cấp thẻ')}`
  break
  case 'support':
@@ -105,7 +107,7 @@ function render(){
  case 'login':
  content=`<div class="hero">Cổng<br>thư viện</div><h1>Đăng nhập</h1><p>Sử dụng tài khoản thư viện của bạn.</p>${authMessage()}${form('login',field('Email','email','Nhập địa chỉ email','email')+field('Mật khẩu','pass','Nhập mật khẩu','password')+button('Quên mật khẩu?','forgot','link'),'Đăng nhập')}${button('Đăng ký độc giả','register','link')}`;break
  case 'register':
- back='login';content=`<h1>Đăng ký</h1><p>Dùng địa chỉ Gmail để tạo tài khoản. Mật khẩu cần tối thiểu 8 ký tự, có chữ hoa và ký tự đặc biệt như @ hoặc !.</p>${authMessage()}${form('register',field('Họ và tên','name','Nhập họ và tên')+field('Email','email','Nhập địa chỉ email','email')+field('Mật khẩu','pass','Nhập mật khẩu','password')+field('Xác nhận mật khẩu','confirm','Nhập lại mật khẩu','password'),'Tạo tài khoản')}${button('Đã có tài khoản? Đăng nhập','login','link')}`;break
+ back='login';content=`<h1>Đăng ký</h1><p>Dùng địa chỉ Gmail để tạo tài khoản. Mật khẩu cần tối thiểu 8 ký tự, có chữ hoa và ký tự đặc biệt như @ hoặc !.</p>${authMessage()}${form('register',field('Họ và tên','name','Nhập họ và tên')+studentFields()+field('Email','email','Nhập địa chỉ email','email')+field('Mật khẩu','pass','Nhập mật khẩu','password')+field('Xác nhận mật khẩu','confirm','Nhập lại mật khẩu','password'),'Tạo tài khoản')}${button('Đã có tài khoản? Đăng nhập','login','link')}`;break
  case 'forgot':
  title='Khôi phục tài khoản';back='login';content=`<h1>Quên mật khẩu?</h1><p>Nhập email đã đăng ký để nhận link đặt lại mật khẩu.</p>${authMessage()}${form('forgot',field('Email đăng ký','email','Nhập địa chỉ email','email'),'Tiếp tục')}`;break
  case 'reset':
@@ -150,6 +152,9 @@ function setAccount(user){
  if(user){
   state.name=user.user_metadata?.full_name?.trim()||'Độc giả'
   state.email=user.email
+  state.studentId=String(user.user_metadata?.student_id??'')
+  state.cohort=String(user.user_metadata?.cohort??'')
+  if(state.studentId&&state.cohort)state.card='pending'
  }
 }
 function showAuthMessage(message){
@@ -176,10 +181,18 @@ app.addEventListener('submit',async e=>{
  form.querySelector('[type=submit]').disabled=true
  try{
   let result
+  const studentId=String(data.get('student_id')??'').trim()
+  const cohort=String(data.get('cohort')??'').trim().replace(/^(?:khóa|khoá|k)\s*/i,'')
+  if((kind==='register'||kind==='profile')&&(!/^\d{12}$/.test(studentId)||!/^\d{1,3}$/.test(cohort)||Number(cohort)<1)){
+   const message='Nhập mã sinh viên gồm 12 chữ số và khóa bằng số, ví dụ 65.'
+   if(kind==='profile')alert(message);else showAuthMessage(message)
+   return
+  }
+  const studentData={full_name:String(data.get('name')??'').trim(),student_id:studentId,cohort}
   switch(kind){
   case 'register':
    if(!String(data.get('name')).trim()){showAuthMessage('Vui lòng nhập họ và tên.');return}
-   result=await auth.auth.signUp({email,password,options:{data:{full_name:String(data.get('name')).trim()},emailRedirectTo:returnUrl}})
+   result=await auth.auth.signUp({email,password,options:{data:studentData,emailRedirectTo:returnUrl}})
    if(!result.error){
     if(result.data.session){
      await auth.auth.signOut({scope:'local'})
@@ -202,7 +215,7 @@ app.addEventListener('submit',async e=>{
    if(!result.error){recovery=false;go('home')}
    break
   case 'profile':
-   result=await auth.auth.updateUser({data:{full_name:String(data.get('name')).trim()}})
+   result=await auth.auth.updateUser({data:studentData})
    if(!result.error){setAccount(result.data.user);go('account')}
    else alert('Chưa lưu được hồ sơ. Vui lòng thử lại.')
    return
