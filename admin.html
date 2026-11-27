@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Admin · Thư viện thông minh</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f2f6f9;color:#12354e;font:16px Arial,sans-serif}header{padding:20px max(20px,calc((100% - 1040px)/2));background:#12354e;color:white;white-space:nowrap;font-weight:700}main{max-width:1080px;margin:auto;padding:28px 20px}section{border:1px solid #cddce9;border-radius:12px;background:white;padding:20px;margin-top:18px}form{max-width:370px;display:grid;gap:15px}label{display:grid;gap:6px}input,button{font:inherit;padding:10px;border-radius:8px;border:1px solid #cddce9}button{background:#195b89;color:white;cursor:pointer}button:disabled{opacity:.6}input{width:100%}.controls{display:flex;flex-wrap:wrap;gap:10px}.table{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}th,td{text-align:left;padding:13px;border-bottom:1px solid #cddce9}th{background:#f2f6f9}p{line-height:1.5}a{color:#195b89}[hidden]{display:none}
+*{box-sizing:border-box}body{margin:0;background:#f2f6f9;color:#12354e;font:16px Arial,sans-serif}header{padding:20px max(20px,calc((100% - 1040px)/2));background:#12354e;color:white;white-space:nowrap;font-weight:700}main{max-width:1080px;margin:auto;padding:28px 20px}section{border:1px solid #cddce9;border-radius:12px;background:white;padding:20px;margin-top:18px}form{max-width:370px;display:grid;gap:15px}label{display:grid;gap:6px}input,button{font:inherit;padding:10px;border-radius:8px;border:1px solid #cddce9}button{background:#195b89;color:white;cursor:pointer}button:disabled{opacity:.6}input{width:100%}.controls{display:flex;flex-wrap:wrap;gap:10px}.table{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}th,td{text-align:left;padding:13px;border-bottom:1px solid #cddce9}th{background:#f2f6f9}p{line-height:1.5}a{color:#195b89}[hidden]{display:none!important}
 
 :root{--ink:#12354e;--muted:#50677a;--navy:#112e45;--line:#d6e3ec}
 body{background:#edf3f8}header{padding:19px clamp(20px,5vw,72px);letter-spacing:.02em}
@@ -20,6 +20,7 @@ main{max-width:1320px;padding:32px clamp(16px,4vw,58px)}
 .tools{margin:16px 0}.tools input{max-width:290px}.chip{padding:5px 9px;border-radius:999px;background:#e6eef6;font-size:12px;color:#274f70}.secondary{color:var(--ink);background:#fff}.danger{color:#9b2f35;background:white}.book-actions{display:flex;gap:6px}.metrics{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}.metric{background:#eff5fa;padding:12px 16px;border-radius:8px}.metric b{display:block;font-size:23px}
 dialog{width:min(520px,calc(100% - 28px));border:1px solid var(--line);border-radius:15px;padding:22px;color:var(--ink)}dialog::backdrop{background:#102c4880}dialog form{max-width:none}dialog .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:700px){.login-shell,.workspace{grid-template-columns:1fr}.login-shell{margin:16px 0}.login-copy,#login,.work{padding:20px}.login-copy h2{font-size:25px}.side{flex-direction:row;flex-wrap:wrap}.side a{padding:8px}.side button{font-size:14px}}
+@media(min-width:1000px){#books-view table{white-space:normal}.book-actions{display:table-cell;white-space:normal}.book-actions button{margin:2px 4px 2px 0}}
 </style>
 <header>Thư viện thông minh · Admin</header>
 <main>
@@ -107,7 +108,7 @@ $('login').onsubmit=async event=>{
  try{
   const {error}=await auth.auth.signInWithPassword({email:data.get('email').trim(),password:data.get('password')})
   if(error)showGate('Không đăng nhập được. Hãy kiểm tra email, mật khẩu và xác minh tài khoản.')
-  else {form.reset();await showReaders()}
+  else {form.reset();await openDashboard()}
  }catch{showGate('Không kết nối được Supabase.')}
  finally{busy=false;button.disabled=false}
 }
@@ -210,11 +211,15 @@ function selectTab(tab){
   $(name+'-view').hidden=name!==tab
  }
 }
+async function openDashboard(){
+ selectTab('books')
+ await showReaders()
+}
 $('tab-books').onclick=()=>{selectTab('books');void loadCatalog()}
 $('tab-readers').onclick=()=>{selectTab('readers');void showReaders().catch(()=>showGate('Không kết nối được Supabase.'))}
 if(auth){
  auth.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')showGate()})
- auth.auth.getSession().then(({data})=>{if(data.session&&!busy)return showReaders()}).catch(()=>showGate('Không kết nối được Supabase.'))
+ auth.auth.getSession().then(({data})=>{if(data.session&&!busy)return openDashboard()}).catch(()=>showGate('Không kết nối được Supabase.'))
 }else showGate('Ứng dụng chưa kết nối Supabase.')
 </script>
 </html>
