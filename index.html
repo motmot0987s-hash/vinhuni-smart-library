@@ -1,0 +1,2253 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VinhUni Smart Library - Demo Hệ thống Quản lý Thư viện Đại học Vinh</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome 6 Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Font: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        vinh: {
+                            50: '#EFF6FF',
+                            100: '#DBEAFE',
+                            500: '#3B82F6',
+                            600: '#2563EB',
+                            700: '#1D4ED8',
+                            800: '#1E40AF',
+                            900: '#1E3A8A',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #F1F5F9; color: #0F172A; }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+        /* Phone mockup shadow */
+        .phone-frame {
+            box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25), 0 0 0 10px #0F172A, 0 0 0 12px #334155;
+        }
+        /* Smooth transitions */
+        .fade-in { animation: fadeIn 0.2s ease-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden">
+
+    <!-- =================================================================== -->
+    <!-- TOP DEMO CONTROL BAR: Chuyển nhanh giữa Mobile Độc giả & Web Thủ thư -->
+    <!-- =================================================================== -->
+    <header class="bg-slate-900 text-white px-4 py-2.5 sticky top-0 z-50 shadow-md">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-vinh-600 flex items-center justify-center font-bold text-sm shadow-inner">
+                    <i class="fa-solid fa-book-open-reader"></i>
+                </div>
+                <div>
+                    <div class="text-sm font-bold leading-tight">VinhUni Smart Library</div>
+                    <div class="text-[11px] text-slate-400">Demo PTTK HTTT • Đồng bộ dữ liệu thời gian thực</div>
+                </div>
+            </div>
+
+            <!-- Role / Platform Switcher -->
+            <div class="flex flex-wrap items-center gap-1.5 bg-slate-800 p-1 rounded-xl border border-slate-700">
+                <button onclick="switchMode('reader')" id="btn-mode-reader"
+                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-mobile-screen-button"></i>
+                    <span>App Độc giả</span>
+                </button>
+                <button onclick="switchMode('librarian')" id="btn-mode-librarian"
+                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-desktop"></i>
+                    <span>Web Thủ thư</span>
+                </button>
+                <button onclick="switchMode('admin')" id="btn-mode-admin"
+                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-sliders"></i>
+                    <span>Quản trị viên</span>
+                </button>
+            </div>
+
+            <!-- Quick Reset -->
+            <div class="flex items-center gap-2">
+                <button onclick="resetDemoData()"
+                    class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center gap-1.5"
+                    title="Khôi phục dữ liệu mẫu ban đầu">
+                    <i class="fa-solid fa-rotate-left"></i>
+                    <span class="hidden sm:inline">Reset mẫu</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- =================================================================== -->
+    <!-- MAIN WORKSPACE CONTAINER                                            -->
+    <!-- =================================================================== -->
+    <main id="app-root" class="flex-1 w-full"></main>
+
+    <!-- =================================================================== -->
+    <!-- CUSTOM MODAL & TOAST CONTAINERS (Không dùng alert/confirm)          -->
+    <!-- =================================================================== -->
+    <div id="modal-root" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"></div>
+    <div id="toast-root" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- =================================================================== -->
+    <!-- APPLICATION LOGIC & LIVE IN-MEMORY DATABASE                         -->
+    <!-- =================================================================== -->
+    <script>
+        // =========================================================================
+        // 1. KHỞI TẠO CƠ SỞ DỮ LIỆU MẪU (Ánh xạ đúng 12 bảng CSDL đã thiết kế)
+        // =========================================================================
+        function createInitialDB() {
+            return {
+                // Bảng tbl_CauHinhHeThong
+                config: {
+                    SO_SACH_TOI_DA: 5,
+                    SO_NGAY_MUON: 14,
+                    TIEN_PHAT_MOI_NGAY: 5000,
+                    GIO_GIU_CHO: 48,
+                    SO_LAN_GIA_HAN_TOI_DA: 1
+                },
+                // Bảng tbl_TheLoai
+                categories: [
+                    { id: 1, name: 'Công nghệ thông tin' },
+                    { id: 2, name: 'Kinh tế & Quản trị' },
+                    { id: 3, name: 'Kỹ năng & Ngoại ngữ' },
+                    { id: 4, name: 'Khoa học cơ bản' }
+                ],
+                // Bảng tbl_NguoiDung + tbl_TheThuVien
+                readers: [
+                    {
+                        id: 'SV01',
+                        name: 'Nguyễn Văn A',
+                        msv: '235748020110001',
+                        unit: 'K64 - CNTT',
+                        email: 'nguyenvana@vinhuni.edu.vn',
+                        phone: '0912345678',
+                        cardCode: 'TV-23574801',
+                        cardExpiry: '2028-06-30',
+                        cardStatus: 'HoatDong' // HoatDong, TamKhoa, HetHan
+                    },
+                    {
+                        id: 'SV02',
+                        name: 'Trần Thị B',
+                        msv: '235748020110045',
+                        unit: 'K64 - CNTT',
+                        email: 'tranthib@vinhuni.edu.vn',
+                        phone: '0987654321',
+                        cardCode: 'TV-23574802',
+                        cardExpiry: '2028-06-30',
+                        cardStatus: 'HoatDong'
+                    },
+                    {
+                        id: 'SV03',
+                        name: 'Lê Văn C',
+                        msv: '225748020110112',
+                        unit: 'K63 - Kinh tế',
+                        email: 'levanc@vinhuni.edu.vn',
+                        phone: '0905112233',
+                        cardCode: 'TV-22574803',
+                        cardExpiry: '2027-06-30',
+                        cardStatus: 'TamKhoa'
+                    }
+                ],
+                // Bảng tbl_DauSach
+                titles: [
+                    {
+                        id: 1,
+                        title: 'Phân tích và Thiết kế Hệ thống Thông tin',
+                        author: 'Nguyễn Văn Ba',
+                        isbn: '978-604-315-001',
+                        publisher: 'NXB ĐHQG Hà Nội',
+                        year: 2023,
+                        categoryId: 1,
+                        shelf: 'Kệ A2 - Tầng 2',
+                        color: 'from-blue-600 to-indigo-700',
+                        desc: 'Giáo trình chuẩn trình bày quy trình phân tích yêu cầu, mô hình hóa UML (Use Case, Activity, Sequence, Class) và thiết kế CSDL.'
+                    },
+                    {
+                        id: 2,
+                        title: 'Cấu trúc dữ liệu và Giải thuật',
+                        author: 'Lê Minh Hoàng',
+                        isbn: '978-604-315-002',
+                        publisher: 'NXB ĐH Sư phạm',
+                        year: 2024,
+                        categoryId: 1,
+                        shelf: 'Kệ A1 - Tầng 2',
+                        color: 'from-emerald-600 to-teal-700',
+                        desc: 'Tài liệu chuyên sâu về danh sách liên kết, cây nhị phân, đồ thị, quy hoạch động và các thuật toán tìm kiếm, sắp xếp.'
+                    },
+                    {
+                        id: 3,
+                        title: 'Cơ sở dữ liệu nâng cao (SQL Server)',
+                        author: 'TS. Võ Đức Quang',
+                        isbn: '978-604-315-003',
+                        publisher: 'NXB Đại học Vinh',
+                        year: 2024,
+                        categoryId: 1,
+                        shelf: 'Kệ A3 - Tầng 2',
+                        color: 'from-violet-600 to-purple-700',
+                        desc: 'Hướng dẫn chuẩn hóa 3NF, tối ưu truy vấn, giao dịch (Transaction), Stored Procedure và bảo mật dữ liệu.'
+                    },
+                    {
+                        id: 4,
+                        title: 'Lập trình Web với ASP.NET Core',
+                        author: 'Phạm Hữu Khang',
+                        isbn: '978-604-315-004',
+                        publisher: 'NXB Thông tin & TT',
+                        year: 2025,
+                        categoryId: 1,
+                        shelf: 'Kệ A4 - Tầng 2',
+                        color: 'from-sky-500 to-blue-700',
+                        desc: 'Xây dựng ứng dụng Web hiện đại theo mô hình MVC, Web API và Entity Framework Core.'
+                    },
+                    {
+                        id: 5,
+                        title: 'Kinh tế học Vi mô hiện đại',
+                        author: 'N. Gregory Mankiw',
+                        isbn: '978-604-315-005',
+                        publisher: 'NXB Hồng Đức',
+                        year: 2022,
+                        categoryId: 2,
+                        shelf: 'Kệ B1 - Tầng 3',
+                        color: 'from-amber-500 to-orange-600',
+                        desc: 'Phân tích quy luật cung cầu, hành vi người tiêu dùng, cấu trúc thị trường và chính sách kinh tế.'
+                    },
+                    {
+                        id: 6,
+                        title: 'Tiếng Anh chuyên ngành CNTT',
+                        author: 'Eric H. Glendinning',
+                        isbn: '978-604-315-006',
+                        publisher: 'Oxford University Press',
+                        year: 2023,
+                        categoryId: 3,
+                        shelf: 'Kệ C2 - Tầng 1',
+                        color: 'from-rose-500 to-pink-600',
+                        desc: 'Từ vựng và kỹ năng đọc hiểu tài liệu kỹ thuật phần mềm, mạng máy tính và trí tuệ nhân tạo.'
+                    }
+                ],
+                // Bảng tbl_BanSach (Trọng tâm: từng cuốn vật lý có mã riêng & trạng thái riêng)
+                copies: [
+                    // Đầu sách 1: PTTK HTTT (1 sẵn sàng, 1 đang mượn, 1 bảo trì)
+                    { code: 'PTTK-01', titleId: 1, condition: 'Mới', status: 'SanSang', importDate: '2025-09-01' },
+                    { code: 'PTTK-02', titleId: 1, condition: 'Bình thường', status: 'DangMuon', importDate: '2025-09-01' },
+                    { code: 'PTTK-03', titleId: 1, condition: 'Cũ', status: 'BaoTri', importDate: '2024-09-01' },
+                    // Đầu sách 2: CTDL & GT (0/3 sẵn sàng -> Dùng để demo đặt trước!)
+                    { code: 'CTDL-01', titleId: 2, condition: 'Mới', status: 'DangMuon', importDate: '2025-09-01' },
+                    { code: 'CTDL-02', titleId: 2, condition: 'Bình thường', status: 'DangMuon', importDate: '2025-09-01' },
+                    { code: 'CTDL-03', titleId: 2, condition: 'Mới', status: 'DangGiuCho', importDate: '2025-09-01' },
+                    // Đầu sách 3: CSDL nâng cao
+                    { code: 'CSDL-01', titleId: 3, condition: 'Mới', status: 'SanSang', importDate: '2025-10-10' },
+                    { code: 'CSDL-02', titleId: 3, condition: 'Bình thường', status: 'DangMuon', importDate: '2025-10-10' },
+                    { code: 'CSDL-03', titleId: 3, condition: 'Mới', status: 'SanSang', importDate: '2025-10-10' },
+                    // Đầu sách 4: ASP.NET Core
+                    { code: 'WEB-01', titleId: 4, condition: 'Mới', status: 'SanSang', importDate: '2026-01-15' },
+                    { code: 'WEB-02', titleId: 4, condition: 'Mới', status: 'SanSang', importDate: '2026-01-15' },
+                    // Đầu sách 5: Kinh tế vi mô
+                    { code: 'KT-01', titleId: 5, condition: 'Bình thường', status: 'SanSang', importDate: '2025-08-20' },
+                    { code: 'KT-02', titleId: 5, condition: 'Bình thường', status: 'SanSang', importDate: '2025-08-20' },
+                    // Đầu sách 6: Tiếng Anh CNTT
+                    { code: 'ENG-01', titleId: 6, condition: 'Mới', status: 'SanSang', importDate: '2025-09-05' },
+                    { code: 'ENG-02', titleId: 6, condition: 'Bình thường', status: 'SanSang', importDate: '2025-09-05' }
+                ],
+                // Bảng tbl_PhieuMuon
+                loans: [
+                    {
+                        id: 'PM-2026001',
+                        readerId: 'SV01',
+                        librarian: 'Thủ thư Minh Anh',
+                        loanDate: '2026-11-10',
+                        dueDate: '2026-11-24',
+                        status: 'DangMuon', // DangMuon, TraMotPhan, DaHoanThanh
+                        note: 'Sinh viên mượn làm đồ án học phần'
+                    },
+                    {
+                        id: 'PM-2026002',
+                        readerId: 'SV02',
+                        librarian: 'Thủ thư Minh Anh',
+                        loanDate: '2026-11-20',
+                        dueDate: '2026-12-04',
+                        status: 'DangMuon',
+                        note: ''
+                    }
+                ],
+                // Bảng tbl_ChiTietPhieuMuon
+                loanItems: [
+                    // Phiếu PM-2026001 của SV01 có 2 cuốn: 1 cuốn còn hạn (đã gia hạn), 1 cuốn quá hạn 3 ngày
+                    { id: 1, loanId: 'PM-2026001', copyCode: 'PTTK-02', dueDate: '2026-12-05', renewCount: 0, returnDate: null, returnStatus: 'ChuaTra' },
+                    { id: 2, loanId: 'PM-2026001', copyCode: 'CSDL-02', dueDate: '2026-11-24', renewCount: 0, returnDate: null, returnStatus: 'ChuaTra' },
+                    // Phiếu PM-2026002 của SV02 giữ 2 bản CTDL
+                    { id: 3, loanId: 'PM-2026002', copyCode: 'CTDL-01', dueDate: '2026-12-04', renewCount: 0, returnDate: null, returnStatus: 'ChuaTra' },
+                    { id: 4, loanId: 'PM-2026002', copyCode: 'CTDL-02', dueDate: '2026-12-04', renewCount: 0, returnDate: null, returnStatus: 'ChuaTra' }
+                ],
+                // Bảng tbl_DatTruoc
+                reservations: [
+                    {
+                        id: 'DT-01',
+                        readerId: 'SV02',
+                        titleId: 2,
+                        reservedCopyCode: 'CTDL-03',
+                        createdAt: '2026-11-26 09:15',
+                        holdUntil: '2026-11-29 17:00',
+                        status: 'SanSangNhan' // DangCho, SanSangNhan, DaNhanSach, DaHuy, HetHanGiuCho
+                    }
+                ],
+                // Bảng tbl_PhieuPhat
+                fines: [
+                    {
+                        id: 'PP-01',
+                        loanItemId: null,
+                        readerId: 'SV03',
+                        copyCode: 'PTTK-03',
+                        reason: 'HuHong',
+                        overdueDays: 0,
+                        amount: 30000,
+                        status: 'ChuaDong', // ChuaDong, DaDong
+                        createdAt: '2026-11-18'
+                    }
+                ],
+                // Bảng tbl_ThongBao
+                notifications: [
+                    {
+                        id: 1,
+                        readerId: 'SV01',
+                        title: 'Cảnh báo quá hạn trả sách',
+                        content: 'Bản sách CSDL-02 (Cơ sở dữ liệu nâng cao) đã quá hạn 3 ngày (hạn trả 24/11/2026). Vui lòng mang sách đến quầy thư viện để trả.',
+                        type: 'QuaHan',
+                        read: false,
+                        time: '27/11/2026 08:30'
+                    },
+                    {
+                        id: 2,
+                        readerId: 'SV02',
+                        title: 'Sách đặt trước đã sẵn sàng nhận!',
+                        content: 'Bản sách CTDL-03 (Cấu trúc dữ liệu và Giải thuật) đang được giữ chỗ riêng cho bạn. Vui lòng đến quầy nhận trước 17:00 ngày 29/11/2026.',
+                        type: 'DenLuotDatTruoc',
+                        read: false,
+                        time: '27/11/2026 09:15'
+                    }
+                ],
+                counters: { loan: 3, loanItem: 5, reservation: 2, fine: 2, notification: 3, title: 7 }
+            };
+        }
+
+        // Global State
+        let DB = createInitialDB();
+        const TODAY = '2026-11-27'; // Ngày giả lập hiện tại để tính quá hạn ổn định
+
+        const STATE = {
+            mode: 'reader', // 'reader' | 'librarian' | 'admin'
+            // Reader Mobile state
+            readerLoggedIn: true,
+            currentReaderId: 'SV01',
+            readerTab: 'home', // 'home' | 'mybooks' | 'notifications' | 'profile'
+            readerMyBooksSubTab: 'borrowing', // 'borrowing' | 'reservations' | 'history'
+            readerSearch: '',
+            readerCategory: 0,
+            selectedTitleId: null, // For M-03 detail view
+            // Librarian/Admin Web state
+            webTab: 'dashboard', // 'dashboard' | 'catalog' | 'borrow' | 'return' | 'reservations' | 'overdue' | 'readers' | 'settings'
+            catalogSearch: '',
+            catalogSelectedTitleId: 1,
+            // Borrow form state (UC-05)
+            borrowReaderId: 'SV01',
+            borrowCart: ['PTTK-01'],
+            borrowCopyInput: '',
+            borrowError: '',
+            borrowNote: '',
+            // Return form state (UC-06)
+            returnSearch: 'PM-2026001',
+            returnSelectedLoanId: 'PM-2026001',
+            returnCheckedItems: { 2: true }, // Pre-check overdue copy CSDL-02
+            returnConditions: { 1: 'DaTraNguyenVen', 2: 'DaTraNguyenVen' },
+            // Reservations filter (UC-08)
+            resFilter: 'ALL',
+            // Overdue subtab (UC-11)
+            overdueSubTab: 'overdue' // 'overdue' | 'fines'
+        };
+
+        // =========================================================================
+        // 2. HÀM TIỆN ÍCH (FORMAT, TÍNH NGÀY, BADGE, TOAST, MODAL)
+        // =========================================================================
+        function formatVND(amount) {
+            return new Intl.NumberFormat('vi-VN').format(amount) + ' đ';
+        }
+
+        function formatDateVN(isoDate) {
+            if (!isoDate) return '—';
+            const parts = isoDate.split('-');
+            if (parts.length !== 3) return isoDate;
+            return `${parts[2]}/${parts[1]}/${parts[0]}`;
+        }
+
+        function addDays(isoDate, days) {
+            const d = new Date(isoDate + 'T00:00:00');
+            d.setDate(d.getDate() + days);
+            return d.toISOString().split('T')[0];
+        }
+
+        function diffDays(dateA, dateB) {
+            const a = new Date(dateA + 'T00:00:00');
+            const b = new Date(dateB + 'T00:00:00');
+            return Math.floor((a - b) / (1000 * 60 * 60 * 24));
+        }
+
+        function getOverdueDays(dueDate) {
+            const d = diffDays(TODAY, dueDate);
+            return d > 0 ? d : 0;
+        }
+
+        function getTitleById(id) { return DB.titles.find(t => t.id === id); }
+        function getCopyByCode(code) { return DB.copies.find(c => c.code.toUpperCase() === code.trim().toUpperCase()); }
+        function getReaderById(id) { return DB.readers.find(r => r.id === id); }
+        function getCategoryName(id) { return (DB.categories.find(c => c.id === id) || {}).name || 'Khác'; }
+
+        function getCopiesByTitle(titleId) { return DB.copies.filter(c => c.titleId === titleId); }
+        function getAvailableCopiesByTitle(titleId) { return DB.copies.filter(c => c.titleId === titleId && c.status === 'SanSang'); }
+
+        function getActiveBorrowedItemsByReader(readerId) {
+            const readerLoanIds = DB.loans.filter(l => l.readerId === readerId).map(l => l.id);
+            return DB.loanItems.filter(item => readerLoanIds.includes(item.loanId) && item.returnStatus === 'ChuaTra');
+        }
+
+        function getOverdueItemsByReader(readerId) {
+            return getActiveBorrowedItemsByReader(readerId).filter(item => getOverdueDays(item.dueDate) > 0);
+        }
+
+        function getUnpaidFinesByReader(readerId) {
+            return DB.fines.filter(f => f.readerId === readerId && f.status === 'ChuaDong');
+        }
+
+        function renderStatusBadge(status) {
+            const map = {
+                'SanSang': { label: 'Sẵn sàng', cls: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
+                'DangMuon': { label: 'Đang mượn', cls: 'bg-blue-100 text-blue-700 border-blue-200' },
+                'DangGiuCho': { label: 'Đang giữ chỗ', cls: 'bg-amber-100 text-amber-800 border-amber-200' },
+                'BaoTri': { label: 'Bảo trì', cls: 'bg-slate-100 text-slate-600 border-slate-200' },
+                'DaMat': { label: 'Đã mất', cls: 'bg-red-100 text-red-700 border-red-200' },
+                'HoatDong': { label: 'Hoạt động', cls: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
+                'TamKhoa': { label: 'Tạm khóa', cls: 'bg-red-100 text-red-700 border-red-200' },
+                'HetHan': { label: 'Hết hạn', cls: 'bg-red-100 text-red-700 border-red-200' },
+                'TraMotPhan': { label: 'Trả một phần', cls: 'bg-amber-100 text-amber-800 border-amber-200' },
+                'DaHoanThanh': { label: 'Đã hoàn thành', cls: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
+                'DangCho': { label: 'Đang chờ', cls: 'bg-blue-100 text-blue-700 border-blue-200' },
+                'SanSangNhan': { label: 'Sẵn sàng nhận', cls: 'bg-amber-100 text-amber-800 border-amber-200' },
+                'DaNhanSach': { label: 'Đã nhận sách', cls: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
+                'DaHuy': { label: 'Đã hủy', cls: 'bg-slate-100 text-slate-500 border-slate-200' },
+                'HetHanGiuCho': { label: 'Hết hạn giữ chỗ', cls: 'bg-red-100 text-red-700 border-red-200' },
+                'ChuaDong': { label: 'Chưa đóng', cls: 'bg-red-100 text-red-700 border-red-200' },
+                'DaDong': { label: 'Đã đóng', cls: 'bg-emerald-100 text-emerald-700 border-emerald-200' }
+            };
+            const item = map[status] || { label: status, cls: 'bg-slate-100 text-slate-700 border-slate-200' };
+            return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${item.cls}">${item.label}</span>`;
+        }
+
+        function showToast(message, type = 'success') {
+            const root = document.getElementById('toast-root');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-red-600 text-white',
+                warning: 'bg-amber-500 text-white',
+                info: 'bg-vinh-700 text-white'
+            };
+            const icons = {
+                success: 'fa-circle-check',
+                error: 'fa-circle-exclamation',
+                warning: 'fa-triangle-exclamation',
+                info: 'fa-circle-info'
+            };
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto flex items-start gap-2.5 px-4 py-3 rounded-xl shadow-lg text-sm font-medium fade-in ${colors[type] || colors.info}`;
+            el.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} mt-0.5"></i><div class="flex-1">${message}</div>`;
+            root.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transition = 'opacity 0.3s';
+                setTimeout(() => el.remove(), 300);
+            }, 3500);
+        }
+
+        function openModal(htmlContent) {
+            const modal = document.getElementById('modal-root');
+            modal.innerHTML = `
+                <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden fade-in border border-slate-200">
+                    ${htmlContent}
+                </div>
+            `;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('modal-root');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            modal.innerHTML = '';
+        }
+
+        function pushNotification(readerId, title, content, type = 'HeThong') {
+            DB.notifications.unshift({
+                id: DB.counters.notification++,
+                readerId,
+                title,
+                content,
+                type,
+                read: false,
+                time: '27/11/2026 Vừa xong'
+            });
+        }
+
+        // =========================================================================
+        // 3. CHUYỂN CHẾ ĐỘ & RESET DỮ LIỆU
+        // =========================================================================
+        function switchMode(mode) {
+            STATE.mode = mode;
+            if (mode === 'admin') {
+                STATE.webTab = 'settings';
+            } else if (mode === 'librarian' && STATE.webTab === 'settings') {
+                STATE.webTab = 'dashboard';
+            }
+            render();
+        }
+
+        function resetDemoData() {
+            DB = createInitialDB();
+            STATE.borrowReaderId = 'SV01';
+            STATE.borrowCart = ['PTTK-01'];
+            STATE.borrowError = '';
+            STATE.returnSearch = 'PM-2026001';
+            STATE.returnSelectedLoanId = 'PM-2026001';
+            STATE.returnCheckedItems = { 2: true };
+            STATE.returnConditions = { 1: 'DaTraNguyenVen', 2: 'DaTraNguyenVen' };
+            STATE.selectedTitleId = null;
+            showToast('Đã khôi phục toàn bộ dữ liệu mẫu ban đầu!', 'info');
+            render();
+        }
+
+        // =========================================================================
+        // 4. NGHIỆP VỤ MOBILE APP ĐỘC GIẢ (UC-01, UC-02, UC-03, UC-04, UC-07)
+        // =========================================================================
+        function setReaderAccount(readerId) {
+            STATE.currentReaderId = readerId;
+            STATE.readerLoggedIn = true;
+            STATE.selectedTitleId = null;
+            showToast(`Đang xem App Độc giả với tài khoản: ${getReaderById(readerId).name}`, 'info');
+            render();
+        }
+
+        function setReaderTab(tab) {
+            STATE.readerTab = tab;
+            STATE.selectedTitleId = null;
+            if (tab === 'notifications') {
+                DB.notifications.filter(n => n.readerId === STATE.currentReaderId).forEach(n => n.read = true);
+            }
+            render();
+        }
+
+        function openBookDetail(titleId) {
+            STATE.selectedTitleId = titleId;
+            render();
+        }
+
+        function confirmReserveBook(titleId) {
+            const title = getTitleById(titleId);
+            const reader = getReaderById(STATE.currentReaderId);
+            if (reader.cardStatus !== 'HoatDong') {
+                showToast('Thẻ thư viện của bạn đang bị khóa, không thể đặt trước!', 'error');
+                return;
+            }
+            const existing = DB.reservations.find(r => r.readerId === reader.id && r.titleId === titleId && (r.status === 'DangCho' || r.status === 'SanSangNhan'));
+            if (existing) {
+                showToast('Bạn đã có yêu cầu đặt trước đầu sách này rồi!', 'warning');
+                return;
+            }
+            const waitingCount = DB.reservations.filter(r => r.titleId === titleId && r.status === 'DangCho').length;
+            openModal(`
+                <div class="p-5">
+                    <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-xl mb-3">
+                        <i class="fa-solid fa-clock"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-900">Xác nhận đặt trước sách (UC-07)</h3>
+                    <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">
+                        Đầu sách <strong>${title.title}</strong> hiện đã hết bản sẵn sàng.
+                        Bạn sẽ vào vị trí số <strong>#${waitingCount + 1}</strong> trong hàng chờ.
+                        Khi có bản sách trả về, hệ thống sẽ giữ chỗ cho bạn trong <strong>${DB.config.GIO_GIU_CHO} giờ</strong>.
+                    </p>
+                    <div class="mt-5 flex gap-2.5 justify-end">
+                        <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Hủy</button>
+                        <button onclick="executeReserveBook(${titleId})" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-amber-500 hover:bg-amber-600 transition">Xác nhận đặt trước</button>
+                    </div>
+                </div>
+            `);
+        }
+
+        function executeReserveBook(titleId) {
+            const title = getTitleById(titleId);
+            const newId = 'DT-0' + DB.counters.reservation++;
+            DB.reservations.push({
+                id: newId,
+                readerId: STATE.currentReaderId,
+                titleId: titleId,
+                reservedCopyCode: null,
+                createdAt: '27/11/2026 Vừa xong',
+                holdUntil: null,
+                status: 'DangCho'
+            });
+            pushNotification(
+                STATE.currentReaderId,
+                'Đăng ký đặt trước thành công',
+                `Bạn đã vào hàng chờ cho đầu sách "${title.title}" (${newId}). Hệ thống sẽ báo ngay khi có bản trả về.`,
+                'HeThong'
+            );
+            closeModal();
+            STATE.selectedTitleId = null;
+            STATE.readerTab = 'mybooks';
+            STATE.readerMyBooksSubTab = 'reservations';
+            showToast(`Đã đặt trước "${title.title}" thành công!`, 'success');
+            render();
+        }
+
+        function cancelReservation(resId) {
+            const res = DB.reservations.find(r => r.id === resId);
+            if (!res) return;
+            const prevCopy = res.reservedCopyCode;
+            res.status = 'DaHuy';
+            res.reservedCopyCode = null;
+            if (prevCopy) {
+                assignCopyToNextReservationOrAvailable(prevCopy);
+            }
+            showToast(`Đã hủy yêu cầu đặt trước ${resId}.`, 'info');
+            render();
+        }
+
+        function renewLoanItem(itemId) {
+            const item = DB.loanItems.find(i => i.id === itemId);
+            if (!item) return;
+            const copy = getCopyByCode(item.copyCode);
+            if (getOverdueDays(item.dueDate) > 0) {
+                showToast('Không thể gia hạn: Bản sách này đã quá hạn trả!', 'error');
+                return;
+            }
+            if (item.renewCount >= DB.config.SO_LAN_GIA_HAN_TOI_DA) {
+                showToast(`Bạn đã hết lượt gia hạn (tối đa ${DB.config.SO_LAN_GIA_HAN_TOI_DA} lần/cuốn).`, 'warning');
+                return;
+            }
+            const hasWaiting = DB.reservations.some(r => r.titleId === copy.titleId && r.status === 'DangCho');
+            if (hasWaiting) {
+                showToast('Không thể gia hạn: Đầu sách này đang có độc giả khác đặt trước!', 'error');
+                return;
+            }
+            item.dueDate = addDays(item.dueDate, 7);
+            item.renewCount += 1;
+            showToast(`Gia hạn thành công bản ${item.copyCode} thêm 7 ngày (Hạn mới: ${formatDateVN(item.dueDate)})!`, 'success');
+            render();
+        }
+
+        // =========================================================================
+        // 5. NGHIỆP VỤ WEB THỦ THƯ & ADMIN (UC-05, UC-06, UC-08, UC-09 -> UC-12)
+        // =========================================================================
+
+        // --- UC-05: Lập phiếu mượn ---
+        function selectBorrowReader(readerId) {
+            STATE.borrowReaderId = readerId;
+            STATE.borrowError = '';
+            render();
+        }
+
+        function addCopyToBorrowCart(codeInput) {
+            const code = (codeInput || STATE.borrowCopyInput || '').trim().toUpperCase();
+            STATE.borrowError = '';
+            if (!code) {
+                STATE.borrowError = 'Vui lòng nhập hoặc chọn mã bản sách (VD: PTTK-01, CSDL-01, CTDL-03).';
+                render();
+                return;
+            }
+            const reader = getReaderById(STATE.borrowReaderId);
+            if (!reader) {
+                STATE.borrowError = 'Vui lòng chọn độc giả trước khi thêm sách.';
+                render();
+                return;
+            }
+            if (reader.cardStatus !== 'HoatDong') {
+                STATE.borrowError = `Thẻ độc giả ${reader.name} đang ở trạng thái "${reader.cardStatus}", không được phép mượn sách.`;
+                render();
+                return;
+            }
+            if (getOverdueItemsByReader(reader.id).length > 0) {
+                STATE.borrowError = `Độc giả ${reader.name} đang có sách quá hạn chưa trả! Vui lòng thu hồi sách quá hạn trước khi lập phiếu mới.`;
+                render();
+                return;
+            }
+            if (STATE.borrowCart.includes(code)) {
+                STATE.borrowError = `Bản sách ${code} đã có trong danh sách tạm của phiếu này.`;
+                render();
+                return;
+            }
+            const copy = getCopyByCode(code);
+            if (!copy) {
+                STATE.borrowError = `Không tìm thấy mã bản sách "${code}" trong kho thư viện.`;
+                render();
+                return;
+            }
+            const activeCount = getActiveBorrowedItemsByReader(reader.id).length;
+            if (activeCount + STATE.borrowCart.length >= DB.config.SO_SACH_TOI_DA) {
+                STATE.borrowError = `Vượt hạn mức: Độc giả chỉ được giữ tối đa ${DB.config.SO_SACH_TOI_DA} cuốn cùng lúc (Hiện đang giữ ${activeCount} cuốn).`;
+                render();
+                return;
+            }
+            // Kiểm tra trạng thái bản sách
+            if (copy.status === 'DangGiuCho') {
+                const matchRes = DB.reservations.find(r => r.reservedCopyCode === copy.code && r.status === 'SanSangNhan');
+                if (!matchRes || matchRes.readerId !== reader.id) {
+                    const holder = matchRes ? getReaderById(matchRes.readerId).name : 'độc giả khác';
+                    STATE.borrowError = `Không thể thêm bản sách ${copy.code}: Sách đang ở trạng thái "Đang giữ chỗ" cho ${holder} (đến ${matchRes ? matchRes.holdUntil : 'hết hạn'}).`;
+                    render();
+                    return;
+                }
+            } else if (copy.status !== 'SanSang') {
+                const statusText = copy.status === 'DangMuon' ? 'Đang được mượn bởi người khác' : (copy.status === 'BaoTri' ? 'Đang bảo trì/hư hỏng' : copy.status);
+                STATE.borrowError = `Không thể thêm bản sách ${copy.code}: Trạng thái hiện tại là "${statusText}".`;
+                render();
+                return;
+            }
+
+            STATE.borrowCart.push(copy.code);
+            STATE.borrowCopyInput = '';
+            showToast(`Đã thêm bản sách ${copy.code} vào phiếu mượn.`, 'success');
+            render();
+        }
+
+        function removeCopyFromBorrowCart(code) {
+            STATE.borrowCart = STATE.borrowCart.filter(c => c !== code);
+            STATE.borrowError = '';
+            render();
+        }
+
+        function submitBorrowLoan() {
+            const reader = getReaderById(STATE.borrowReaderId);
+            if (!reader) return;
+            if (reader.cardStatus !== 'HoatDong') {
+                STATE.borrowError = 'Không thể lập phiếu: Thẻ độc giả đang bị khóa!';
+                render();
+                return;
+            }
+            if (getOverdueItemsByReader(reader.id).length > 0) {
+                STATE.borrowError = 'Không thể lập phiếu: Độc giả đang có sách quá hạn chưa trả!';
+                render();
+                return;
+            }
+            if (STATE.borrowCart.length === 0) {
+                STATE.borrowError = 'Vui lòng thêm ít nhất 1 bản sách vào phiếu mượn.';
+                render();
+                return;
+            }
+
+            const loanId = 'PM-202600' + DB.counters.loan++;
+            const dueDate = addDays(TODAY, DB.config.SO_NGAY_MUON);
+
+            DB.loans.unshift({
+                id: loanId,
+                readerId: reader.id,
+                librarian: 'Thủ thư Minh Anh',
+                loanDate: TODAY,
+                dueDate: dueDate,
+                status: 'DangMuon',
+                note: STATE.borrowNote || ''
+            });
+
+            STATE.borrowCart.forEach(code => {
+                const copy = getCopyByCode(code);
+                // Nếu đang giữ chỗ cho chính độc giả này -> Hoàn tất đơn đặt trước
+                if (copy.status === 'DangGiuCho') {
+                    const res = DB.reservations.find(r => r.reservedCopyCode === code && r.readerId === reader.id && r.status === 'SanSangNhan');
+                    if (res) res.status = 'DaNhanSach';
+                }
+                copy.status = 'DangMuon';
+                DB.loanItems.push({
+                    id: DB.counters.loanItem++,
+                    loanId: loanId,
+                    copyCode: code,
+                    dueDate: dueDate,
+                    renewCount: 0,
+                    returnDate: null,
+                    returnStatus: 'ChuaTra'
+                });
+            });
+
+            pushNotification(
+                reader.id,
+                `Lập phiếu mượn ${loanId} thành công`,
+                `Bạn đã mượn ${STATE.borrowCart.length} bản sách (${STATE.borrowCart.join(', ')}). Hạn trả dự kiến: ${formatDateVN(dueDate)}.`,
+                'HeThong'
+            );
+
+            STATE.borrowCart = [];
+            STATE.borrowNote = '';
+            STATE.borrowError = '';
+            showToast(`Lập phiếu mượn ${loanId} thành công cho ${reader.name}!`, 'success');
+            render();
+        }
+
+        // --- UC-06: Nhận trả sách từng phần & Tính phạt + Tự động giữ chỗ (UC-08) ---
+        function assignCopyToNextReservationOrAvailable(copyCode) {
+            const copy = getCopyByCode(copyCode);
+            if (!copy) return null;
+            const nextWaiting = DB.reservations.find(r => r.titleId === copy.titleId && r.status === 'DangCho');
+            if (nextWaiting) {
+                copy.status = 'DangGiuCho';
+                nextWaiting.status = 'SanSangNhan';
+                nextWaiting.reservedCopyCode = copy.code;
+                nextWaiting.holdUntil = formatDateVN(addDays(TODAY, Math.ceil(DB.config.GIO_GIU_CHO / 24))) + ' 17:00';
+                const title = getTitleById(copy.titleId);
+                pushNotification(
+                    nextWaiting.readerId,
+                    'Sách đặt trước đã có sẵn tại quầy!',
+                    `Bản sách ${copy.code} (${title.title}) vừa được trả và đang giữ chỗ riêng cho bạn đến ${nextWaiting.holdUntil}.`,
+                    'DenLuotDatTruoc'
+                );
+                return nextWaiting;
+            } else {
+                copy.status = 'SanSang';
+                return null;
+            }
+        }
+
+        function selectReturnLoan(loanId) {
+            STATE.returnSelectedLoanId = loanId;
+            STATE.returnCheckedItems = {};
+            STATE.returnConditions = {};
+            const items = DB.loanItems.filter(i => i.loanId === loanId && i.returnStatus === 'ChuaTra');
+            items.forEach((it, idx) => {
+                if (idx === 0) STATE.returnCheckedItems[it.id] = true;
+                STATE.returnConditions[it.id] = 'DaTraNguyenVen';
+            });
+            render();
+        }
+
+        function toggleReturnCheck(itemId) {
+            STATE.returnCheckedItems[itemId] = !STATE.returnCheckedItems[itemId];
+            render();
+        }
+
+        function changeReturnCondition(itemId, cond) {
+            STATE.returnConditions[itemId] = cond;
+            render();
+        }
+
+        function executeReturnSelected() {
+            const loan = DB.loans.find(l => l.id === STATE.returnSelectedLoanId);
+            if (!loan) return;
+            const unreturned = DB.loanItems.filter(i => i.loanId === loan.id && i.returnStatus === 'ChuaTra');
+            const selected = unreturned.filter(i => STATE.returnCheckedItems[i.id]);
+
+            if (selected.length === 0) {
+                showToast('Vui lòng tick chọn ít nhất 1 bản sách cần trả!', 'warning');
+                return;
+            }
+
+            let heldMessages = [];
+            let fineCount = 0;
+
+            selected.forEach(item => {
+                const cond = STATE.returnConditions[item.id] || 'DaTraNguyenVen';
+                const copy = getCopyByCode(item.copyCode);
+                item.returnDate = TODAY;
+                item.returnStatus = cond;
+
+                // Tính phạt quá hạn hoặc hư hỏng/mất
+                const overdueDays = getOverdueDays(item.dueDate);
+                let fineAmount = overdueDays * DB.config.TIEN_PHAT_MOI_NGAY;
+                let reason = overdueDays > 0 ? 'QuaHan' : null;
+                if (cond === 'HuHong') { fineAmount += 30000; reason = 'HuHong'; }
+                if (cond === 'DaMat') { fineAmount += 150000; reason = 'MatSach'; }
+
+                if (fineAmount > 0) {
+                    DB.fines.unshift({
+                        id: 'PP-0' + DB.counters.fine++,
+                        loanItemId: item.id,
+                        readerId: loan.readerId,
+                        copyCode: item.copyCode,
+                        reason: reason,
+                        overdueDays: overdueDays,
+                        amount: fineAmount,
+                        status: 'DaDong', // Giả định thu phạt ngay tại quầy trả
+                        createdAt: TODAY
+                    });
+                    fineCount++;
+                }
+
+                // Cập nhật trạng thái bản sách & kích hoạt giữ chỗ nếu nguyên vẹn
+                if (cond === 'DaMat') {
+                    copy.status = 'DaMat';
+                } else if (cond === 'HuHong') {
+                    copy.status = 'BaoTri';
+                    copy.condition = 'Hư hỏng nhẹ';
+                } else {
+                    const assignedRes = assignCopyToNextReservationOrAvailable(copy.code);
+                    if (assignedRes) {
+                        const resReader = getReaderById(assignedRes.readerId);
+                        heldMessages.push(`Bản ${copy.code} đã tự động giữ chỗ cho ${resReader.name} (${assignedRes.id})`);
+                    }
+                }
+            });
+
+            // Cập nhật trạng thái phiếu mượn (Trả một phần hay Đã hoàn thành)
+            const remaining = DB.loanItems.filter(i => i.loanId === loan.id && i.returnStatus === 'ChuaTra');
+            loan.status = remaining.length === 0 ? 'DaHoanThanh' : 'TraMotPhan';
+
+            STATE.returnCheckedItems = {};
+            showToast(
+                `Đã xác nhận trả ${selected.length} cuốn! Trạng thái phiếu ${loan.id}: ${loan.status === 'TraMotPhan' ? 'Trả một phần' : 'Đã hoàn thành'}.` +
+                (fineCount > 0 ? ` Đã lập ${fineCount} phiếu phạt.` : ''),
+                'success'
+            );
+            if (heldMessages.length > 0) {
+                setTimeout(() => showToast(`🔔 ${heldMessages.join(' • ')}`, 'warning'), 400);
+            }
+            render();
+        }
+
+        // --- UC-08: Chuyển nhanh từ Hàng chờ sang Lập phiếu mượn ---
+        function fulfillReservation(resId) {
+            const res = DB.reservations.find(r => r.id === resId);
+            if (!res || res.status !== 'SanSangNhan') return;
+            STATE.borrowReaderId = res.readerId;
+            STATE.borrowCart = [res.reservedCopyCode];
+            STATE.borrowError = '';
+            STATE.webTab = 'borrow';
+            showToast(`Đã nạp sẵn độc giả và bản sách giữ chỗ ${res.reservedCopyCode} vào màn hình Lập phiếu mượn!`, 'info');
+            render();
+        }
+
+        function expireAndTransferReservation(resId) {
+            const res = DB.reservations.find(r => r.id === resId);
+            if (!res) return;
+            const copyCode = res.reservedCopyCode;
+            res.status = 'HetHanGiuCho';
+            res.reservedCopyCode = null;
+            if (copyCode) {
+                const next = assignCopyToNextReservationOrAvailable(copyCode);
+                if (next) {
+                    showToast(`Đã hủy lượt quá hạn và chuyển giữ chỗ ${copyCode} cho ${getReaderById(next.readerId).name}!`, 'warning');
+                } else {
+                    showToast(`Đã hủy lượt giữ chỗ ${resId}. Bản sách ${copyCode} quay về trạng thái Sẵn sàng.`, 'info');
+                }
+            }
+            render();
+        }
+
+        // --- UC-09: Thêm đầu sách & Thêm bản sách ---
+        function openAddCopyModal(titleId) {
+            const title = getTitleById(titleId);
+            const count = getCopiesByTitle(titleId).length + 1;
+            const prefix = title.title.split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase() + '-0' + count;
+            openModal(`
+                <div class="p-5">
+                    <h3 class="text-lg font-bold text-slate-900">Thêm bản sách vật lý mới (UC-09)</h3>
+                    <p class="text-xs text-slate-500 mt-1">Đầu sách: <strong>${title.title}</strong></p>
+                    <div class="mt-4 space-y-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Mã cá biệt bản sách (MaBanSach) *</label>
+                            <input id="new-copy-code" type="text" value="${prefix}" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-vinh-500 outline-none uppercase">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Tình trạng vật lý</label>
+                            <select id="new-copy-cond" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm outline-none">
+                                <option value="Mới">Mới</option>
+                                <option value="Bình thường">Bình thường</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mt-5 flex gap-2 justify-end">
+                        <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200">Hủy</button>
+                        <button onclick="executeAddCopy(${titleId})" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-vinh-700 hover:bg-vinh-800">Lưu bản sách</button>
+                    </div>
+                </div>
+            `);
+        }
+
+        function executeAddCopy(titleId) {
+            const code = document.getElementById('new-copy-code').value.trim().toUpperCase();
+            const cond = document.getElementById('new-copy-cond').value;
+            if (!code) { showToast('Vui lòng nhập mã bản sách!', 'error'); return; }
+            if (getCopyByCode(code)) { showToast(`Mã bản sách ${code} đã tồn tại!`, 'error'); return; }
+            DB.copies.push({ code, titleId, condition: cond, status: 'SanSang', importDate: TODAY });
+            // Nếu đầu sách đang có người chờ đặt trước -> Tự động giữ chỗ luôn!
+            const assigned = assignCopyToNextReservationOrAvailable(code);
+            closeModal();
+            showToast(assigned ? `Đã thêm ${code} và tự động giữ chỗ cho hàng chờ!` : `Đã thêm bản sách ${code} vào kho!`, 'success');
+            render();
+        }
+
+        function toggleCopyMaintenance(code) {
+            const copy = getCopyByCode(code);
+            if (!copy) return;
+            if (copy.status === 'DangMuon' || copy.status === 'DangGiuCho') {
+                showToast('Không thể chuyển bảo trì bản sách đang lưu thông hoặc đang giữ chỗ!', 'error');
+                return;
+            }
+            copy.status = copy.status === 'BaoTri' ? 'SanSang' : 'BaoTri';
+            showToast(`Đã cập nhật trạng thái bản ${code} thành "${copy.status === 'SanSang' ? 'Sẵn sàng' : 'Bảo trì'}".`, 'info');
+            render();
+        }
+
+        // --- UC-10: Khóa / Mở khóa thẻ độc giả ---
+        function toggleReaderCardLock(readerId) {
+            const r = getReaderById(readerId);
+            if (!r) return;
+            r.cardStatus = r.cardStatus === 'HoatDong' ? 'TamKhoa' : 'HoatDong';
+            showToast(`Đã ${r.cardStatus === 'TamKhoa' ? 'KHÓA' : 'MỞ KHÓA'} thẻ thư viện của ${r.name}.`, r.cardStatus === 'TamKhoa' ? 'warning' : 'success');
+            render();
+        }
+
+        // --- UC-11: Gửi nhắc hạn & Xác nhận đóng phạt ---
+        function sendOverdueReminder(readerId, copyCode, days) {
+            const reader = getReaderById(readerId);
+            pushNotification(
+                readerId,
+                'Nhắc nhở trả sách quá hạn từ Thủ thư',
+                `Bản sách ${copyCode} của bạn đã quá hạn ${days} ngày. Vui lòng hoàn trả sớm để tránh bị khóa thẻ thư viện.`,
+                'QuaHan'
+            );
+            showToast(`Đã gửi thông báo nhắc hạn tới App của ${reader.name}! (Hãy chuyển sang App Độc giả để xem)`, 'success');
+            render();
+        }
+
+        function markFinePaid(fineId) {
+            const fine = DB.fines.find(f => f.id === fineId);
+            if (!fine) return;
+            fine.status = 'DaDong';
+            showToast(`Đã xác nhận thu tiền phạt ${formatVND(fine.amount)} (${fineId})!`, 'success');
+            render();
+        }
+
+        // --- UC-12: Lưu cấu hình hệ thống ---
+        function saveSystemConfig(e) {
+            e.preventDefault();
+            DB.config.SO_SACH_TOI_DA = Math.max(1, parseInt(document.getElementById('cfg-maxbooks').value) || 5);
+            DB.config.SO_NGAY_MUON = Math.max(1, parseInt(document.getElementById('cfg-loandays').value) || 14);
+            DB.config.TIEN_PHAT_MOI_NGAY = Math.max(0, parseInt(document.getElementById('cfg-fine').value) || 5000);
+            DB.config.GIO_GIU_CHO = Math.max(1, parseInt(document.getElementById('cfg-holdhours').value) || 48);
+            showToast('Đã lưu cấu hình quy định thư viện thành công! Các tham số có hiệu lực ngay lập tức.', 'success');
+            render();
+        }
+
+        // =========================================================================
+        // 6. RENDER GIAO DIỆN MOBILE APP ĐỘC GIẢ
+        // =========================================================================
+        function renderReaderView() {
+            const reader = getReaderById(STATE.currentReaderId);
+            const unreadNotis = DB.notifications.filter(n => n.readerId === reader.id && !n.read).length;
+            const myBorrowing = getActiveBorrowedItemsByReader(reader.id);
+            const myReservations = DB.reservations.filter(r => r.readerId === reader.id && (r.status === 'DangCho' || r.status === 'SanSangNhan'));
+
+            let screenHTML = '';
+
+            if (!STATE.readerLoggedIn) {
+                // M-01: Đăng nhập
+                screenHTML = `
+                    <div class="h-full flex flex-col justify-between p-6 bg-gradient-to-b from-vinh-700 via-vinh-700 to-slate-50">
+                        <div class="text-center text-white pt-8">
+                            <div class="w-16 h-16 mx-auto bg-white/15 backdrop-blur rounded-2xl flex items-center justify-center text-3xl mb-3 border border-white/25">
+                                <i class="fa-solid fa-graduation-cap"></i>
+                            </div>
+                            <h2 class="text-lg font-extrabold tracking-wide">TRƯỜNG ĐẠI HỌC VINH</h2>
+                            <p class="text-xs text-blue-100 mt-0.5">Hệ thống Thư viện Thông minh</p>
+                        </div>
+                        <div class="bg-white rounded-2xl p-5 shadow-xl border border-slate-100 space-y-3.5 my-auto">
+                            <div class="text-center">
+                                <h3 class="font-bold text-slate-900">Đăng nhập Độc giả</h3>
+                                <p class="text-xs text-slate-500">Chọn nhanh tài khoản sinh viên để demo</p>
+                            </div>
+                            <button onclick="setReaderAccount('SV01')" class="w-full p-3 rounded-xl border border-vinh-200 bg-vinh-50 hover:bg-vinh-100 text-left flex items-center gap-3 transition">
+                                <div class="w-9 h-9 rounded-full bg-vinh-700 text-white flex items-center justify-center font-bold text-xs">VA</div>
+                                <div class="flex-1">
+                                    <div class="text-sm font-bold text-slate-900">Nguyễn Văn A (SV01)</div>
+                                    <div class="text-[11px] text-slate-500">Đang mượn 2 cuốn (1 quá hạn)</div>
+                                </div>
+                                <i class="fa-solid fa-arrow-right text-vinh-700"></i>
+                            </button>
+                            <button onclick="setReaderAccount('SV02')" class="w-full p-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-left flex items-center gap-3 transition">
+                                <div class="w-9 h-9 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-xs">TB</div>
+                                <div class="flex-1">
+                                    <div class="text-sm font-bold text-slate-900">Trần Thị B (SV02)</div>
+                                    <div class="text-[11px] text-slate-500">Có 1 sách đặt trước sẵn sàng nhận</div>
+                                </div>
+                                <i class="fa-solid fa-arrow-right text-slate-400"></i>
+                            </button>
+                        </div>
+                        <div class="text-center text-[11px] text-slate-400">VinhUni Smart Library • Mobile Prototype</div>
+                    </div>
+                `;
+            } else if (STATE.selectedTitleId !== null) {
+                // M-03: Chi tiết đầu sách & Từng bản sách vật lý (UC-03 & UC-07)
+                const title = getTitleById(STATE.selectedTitleId);
+                const copies = getCopiesByTitle(title.id);
+                const availCount = copies.filter(c => c.status === 'SanSang').length;
+                const waitingCount = DB.reservations.filter(r => r.titleId === title.id && r.status === 'DangCho').length;
+
+                screenHTML = `
+                    <div class="flex flex-col h-full bg-slate-50">
+                        <!-- Topbar -->
+                        <div class="bg-white px-4 py-3 border-b border-slate-200 flex items-center gap-3 sticky top-0 z-10">
+                            <button onclick="STATE.selectedTitleId = null; render();" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-700">
+                                <i class="fa-solid fa-arrow-left"></i>
+                            </button>
+                            <div class="font-bold text-sm text-slate-900 truncate">Chi tiết đầu sách</div>
+                        </div>
+
+                        <!-- Content -->
+                        <div class="flex-1 overflow-y-auto p-4 space-y-4">
+                            <!-- Book Cover & Info -->
+                            <div class="bg-white rounded-2xl p-4 border border-slate-200 text-center">
+                                <div class="w-24 h-32 mx-auto rounded-xl bg-gradient-to-br ${title.color} text-white flex flex-col items-center justify-center p-2 shadow-md mb-3">
+                                    <i class="fa-solid fa-book text-2xl opacity-80 mb-1"></i>
+                                    <span class="text-[9px] font-bold uppercase tracking-wider text-center line-clamp-2">${title.title}</span>
+                                </div>
+                                <h3 class="font-bold text-base text-slate-900 leading-snug">${title.title}</h3>
+                                <p class="text-xs text-slate-500 mt-1">${title.author} • ${title.year}</p>
+                                <div class="flex flex-wrap items-center justify-center gap-2 mt-2.5">
+                                    <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-medium"><i class="fa-solid fa-location-dot text-vinh-600 mr-1"></i>${title.shelf}</span>
+                                    <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-medium">ISBN: ${title.isbn}</span>
+                                </div>
+                            </div>
+
+                            <!-- Danh sách từng bản sách (MaBanSach) -->
+                            <div class="bg-white rounded-2xl p-4 border border-slate-200">
+                                <div class="flex items-center justify-between mb-2.5">
+                                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Tình trạng từng bản sách</h4>
+                                    <span class="text-xs font-bold ${availCount > 0 ? 'text-emerald-600' : 'text-red-600'}">${availCount}/${copies.length} sẵn sàng</span>
+                                </div>
+                                <div class="space-y-2">
+                                    ${copies.map(c => `
+                                        <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                                            <div>
+                                                <div class="text-xs font-bold text-slate-800">${c.code}</div>
+                                                <div class="text-[11px] text-slate-500">Tình trạng: ${c.condition}</div>
+                                            </div>
+                                            ${renderStatusBadge(c.status)}
+                                        </div>
+                                    `).join('')}
+                                </div>
+                                ${availCount === 0 ? `
+                                    <div class="mt-3 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 flex items-center gap-2">
+                                        <i class="fa-solid fa-users-line"></i>
+                                        <span>Hiện có <strong>${waitingCount} người</strong> đang xếp hàng chờ đầu sách này.</span>
+                                    </div>
+                                ` : ''}
+                            </div>
+
+                            <div class="bg-white rounded-2xl p-4 border border-slate-200">
+                                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Mô tả nội dung</h4>
+                                <p class="text-xs text-slate-600 leading-relaxed">${title.desc}</p>
+                            </div>
+                        </div>
+
+                        <!-- Bottom CTA -->
+                        <div class="p-3 bg-white border-t border-slate-200">
+                            ${availCount === 0 ? `
+                                <button onclick="confirmReserveBook(${title.id})"
+                                    class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                                    <i class="fa-solid fa-clock"></i>
+                                    <span>Đặt trước sách này (Vào hàng chờ)</span>
+                                </button>
+                            ` : `
+                                <div class="w-full py-2.5 px-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold text-center">
+                                    <i class="fa-solid fa-check-circle mr-1"></i> Còn ${availCount} bản trên kệ (${title.shelf}). Mang thẻ QR đến quầy để mượn!
+                                </div>
+                            `}
+                        </div>
+                    </div>
+                `;
+            } else {
+                // Các tab chính có Bottom Nav Bar
+                let bodyHTML = '';
+
+                if (STATE.readerTab === 'home') {
+                    // M-02: Trang chủ & Tra cứu sách (UC-03)
+                    const filteredTitles = DB.titles.filter(t => {
+                        const matchCat = STATE.readerCategory === 0 || t.categoryId === STATE.readerCategory;
+                        const q = STATE.readerSearch.toLowerCase();
+                        const matchQ = !q || t.title.toLowerCase().includes(q) || t.author.toLowerCase().includes(q) || t.isbn.toLowerCase().includes(q);
+                        return matchCat && matchQ;
+                    });
+
+                    bodyHTML = `
+                        <!-- Header -->
+                        <div class="bg-vinh-700 text-white px-4 pt-4 pb-5 rounded-b-3xl shadow-sm">
+                            <div class="flex items-center justify-between mb-3">
+                                <div>
+                                    <div class="text-[11px] text-blue-200">Thư viện Đại học Vinh</div>
+                                    <div class="text-sm font-bold">Xin chào, ${reader.name}</div>
+                                </div>
+                                <button onclick="setReaderTab('notifications')" class="relative w-9 h-9 rounded-full bg-white/15 flex items-center justify-center hover:bg-white/25 transition">
+                                    <i class="fa-solid fa-bell text-sm"></i>
+                                    ${unreadNotis > 0 ? `<span class="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-red-500 text-[10px] font-bold flex items-center justify-center">${unreadNotis}</span>` : ''}
+                                </button>
+                            </div>
+                            <div class="relative">
+                                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                                <input type="text" value="${STATE.readerSearch}"
+                                    oninput="STATE.readerSearch = this.value; render();"
+                                    placeholder="Tìm tên sách, tác giả, ISBN..."
+                                    class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white text-slate-900 text-xs outline-none shadow-sm placeholder:text-slate-400">
+                            </div>
+                        </div>
+
+                        <!-- Category Chips -->
+                        <div class="px-4 pt-3 flex gap-1.5 overflow-x-auto pb-1">
+                            <button onclick="STATE.readerCategory = 0; render();"
+                                class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${STATE.readerCategory === 0 ? 'bg-vinh-700 text-white' : 'bg-white text-slate-600 border border-slate-200'}">
+                                Tất cả
+                            </button>
+                            ${DB.categories.map(cat => `
+                                <button onclick="STATE.readerCategory = ${cat.id}; render();"
+                                    class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${STATE.readerCategory === cat.id ? 'bg-vinh-700 text-white' : 'bg-white text-slate-600 border border-slate-200'}">
+                                    ${cat.name}
+                                </button>
+                            `).join('')}
+                        </div>
+
+                        <!-- Book List -->
+                        <div class="p-4 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Danh mục đầu sách (${filteredTitles.length})</h4>
+                                <span class="text-[11px] text-vinh-600 font-medium">Chạm để xem bản sách</span>
+                            </div>
+                            ${filteredTitles.map(t => {
+                                const copies = getCopiesByTitle(t.id);
+                                const avail = copies.filter(c => c.status === 'SanSang').length;
+                                return `
+                                    <div onclick="openBookDetail(${t.id})" class="bg-white rounded-2xl p-3 border border-slate-200 shadow-2xs hover:border-vinh-400 cursor-pointer transition flex gap-3">
+                                        <div class="w-14 h-20 rounded-xl bg-gradient-to-br ${t.color} text-white flex items-center justify-center shrink-0 shadow-xs">
+                                            <i class="fa-solid fa-book text-lg opacity-90"></i>
+                                        </div>
+                                        <div class="flex-1 min-w-0 flex flex-col justify-between">
+                                            <div>
+                                                <h5 class="text-xs font-bold text-slate-900 line-clamp-2 leading-snug">${t.title}</h5>
+                                                <p class="text-[11px] text-slate-500 truncate mt-0.5">${t.author}</p>
+                                            </div>
+                                            <div class="flex items-center justify-between gap-2 mt-2">
+                                                <span class="text-[10px] text-slate-500"><i class="fa-solid fa-location-dot text-slate-400 mr-1"></i>${t.shelf}</span>
+                                                ${avail > 0
+                                                    ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">Còn ${avail}/${copies.length} bản</span>`
+                                                    : `<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-bold">Hết bản (Đặt trước)</span>`
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    `;
+                } else if (STATE.readerTab === 'mybooks') {
+                    // M-04: Sách của tôi (Đang mượn / Đặt trước / Lịch sử)
+                    const readerLoanIds = DB.loans.filter(l => l.readerId === reader.id).map(l => l.id);
+                    const historyItems = DB.loanItems.filter(i => readerLoanIds.includes(i.loanId) && i.returnStatus !== 'ChuaTra');
+                    const allMyRes = DB.reservations.filter(r => r.readerId === reader.id);
+
+                    bodyHTML = `
+                        <div class="bg-white px-4 pt-4 pb-2 border-b border-slate-200 sticky top-0 z-10">
+                            <h3 class="text-base font-bold text-slate-900 mb-3">Sách của tôi</h3>
+                            <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl">
+                                <button onclick="STATE.readerMyBooksSubTab='borrowing'; render();"
+                                    class="py-1.5 rounded-lg text-[11px] font-bold transition ${STATE.readerMyBooksSubTab==='borrowing' ? 'bg-white text-vinh-700 shadow-xs' : 'text-slate-500'}">
+                                    Đang mượn (${myBorrowing.length})
+                                </button>
+                                <button onclick="STATE.readerMyBooksSubTab='reservations'; render();"
+                                    class="py-1.5 rounded-lg text-[11px] font-bold transition ${STATE.readerMyBooksSubTab==='reservations' ? 'bg-white text-vinh-700 shadow-xs' : 'text-slate-500'}">
+                                    Đặt trước (${myReservations.length})
+                                </button>
+                                <button onclick="STATE.readerMyBooksSubTab='history'; render();"
+                                    class="py-1.5 rounded-lg text-[11px] font-bold transition ${STATE.readerMyBooksSubTab==='history' ? 'bg-white text-vinh-700 shadow-xs' : 'text-slate-500'}">
+                                    Lịch sử (${historyItems.length})
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="p-4 space-y-3">
+                            ${STATE.readerMyBooksSubTab === 'borrowing' ? `
+                                <div class="bg-vinh-50 border border-vinh-100 rounded-xl px-3 py-2 flex items-center justify-between text-xs">
+                                    <span class="text-vinh-900 font-medium">Hạn mức đang giữ:</span>
+                                    <span class="font-bold text-vinh-700">${myBorrowing.length} / ${DB.config.SO_SACH_TOI_DA} cuốn</span>
+                                </div>
+                                ${myBorrowing.length === 0 ? `<div class="text-center py-10 text-xs text-slate-400">Bạn chưa mượn cuốn sách nào.</div>` : myBorrowing.map(item => {
+                                    const copy = getCopyByCode(item.copyCode);
+                                    const title = getTitleById(copy.titleId);
+                                    const overdue = getOverdueDays(item.dueDate);
+                                    return `
+                                        <div class="bg-white rounded-2xl p-3.5 border ${overdue > 0 ? 'border-red-300 bg-red-50/30' : 'border-slate-200'} space-y-2">
+                                            <div class="flex items-start justify-between gap-2">
+                                                <div class="font-bold text-xs text-slate-900 leading-snug">${title.title}</div>
+                                                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-mono font-bold shrink-0">${item.copyCode}</span>
+                                            </div>
+                                            <div class="flex items-center justify-between text-[11px]">
+                                                <span class="text-slate-500">Phiếu: <strong>${item.loanId}</strong></span>
+                                                ${overdue > 0
+                                                    ? `<span class="text-red-600 font-bold"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Quá hạn ${overdue} ngày</span>`
+                                                    : `<span class="text-vinh-700 font-semibold">Hạn trả: ${formatDateVN(item.dueDate)}</span>`
+                                                }
+                                            </div>
+                                            <div class="pt-1 flex items-center justify-between border-t border-slate-100">
+                                                <span class="text-[10px] text-slate-400">Đã gia hạn: ${item.renewCount}/${DB.config.SO_LAN_GIA_HAN_TOI_DA} lần</span>
+                                                <button onclick="renewLoanItem(${item.id})"
+                                                    class="px-3 py-1 rounded-lg text-[11px] font-semibold transition ${overdue > 0 || item.renewCount >= DB.config.SO_LAN_GIA_HAN_TOI_DA ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-vinh-50 text-vinh-700 hover:bg-vinh-100 border border-vinh-200'}">
+                                                    <i class="fa-solid fa-calendar-plus mr-1"></i>Gia hạn +7 ngày
+                                                </button>
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            ` : ''}
+
+                            ${STATE.readerMyBooksSubTab === 'reservations' ? `
+                                ${allMyRes.length === 0 ? `<div class="text-center py-10 text-xs text-slate-400">Chưa có yêu cầu đặt trước nào.</div>` : allMyRes.map(r => {
+                                    const title = getTitleById(r.titleId);
+                                    return `
+                                        <div class="bg-white rounded-2xl p-3.5 border ${r.status === 'SanSangNhan' ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200'} space-y-2">
+                                            <div class="flex items-start justify-between gap-2">
+                                                <div class="font-bold text-xs text-slate-900">${title.title}</div>
+                                                ${renderStatusBadge(r.status)}
+                                            </div>
+                                            <div class="text-[11px] text-slate-600 space-y-0.5">
+                                                <div>Mã đặt: <strong>${r.id}</strong> • Lúc: ${r.createdAt}</div>
+                                                ${r.status === 'SanSangNhan' ? `<div class="text-amber-800 font-semibold"><i class="fa-solid fa-bookmark mr-1"></i>Giữ bản ${r.reservedCopyCode} đến ${r.holdUntil}</div>` : ''}
+                                            </div>
+                                            ${(r.status === 'DangCho' || r.status === 'SanSangNhan') ? `
+                                                <div class="pt-1 flex justify-end border-t border-slate-100">
+                                                    <button onclick="cancelReservation('${r.id}')" class="px-3 py-1 rounded-lg text-[11px] font-semibold text-red-600 bg-red-50 hover:bg-red-100">Hủy đặt trước</button>
+                                                </div>
+                                            ` : ''}
+                                        </div>
+                                    `;
+                                }).join('')}
+                            ` : ''}
+
+                            ${STATE.readerMyBooksSubTab === 'history' ? `
+                                ${historyItems.length === 0 ? `<div class="text-center py-10 text-xs text-slate-400">Chưa có lịch sử trả sách.</div>` : historyItems.map(item => {
+                                    const copy = getCopyByCode(item.copyCode);
+                                    const title = getTitleById(copy.titleId);
+                                    return `
+                                        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 space-y-1.5">
+                                            <div class="flex items-center justify-between">
+                                                <div class="font-bold text-xs text-slate-900">${title.title}</div>
+                                                <span class="text-[10px] font-mono bg-slate-100 px-1.5 py-0.5 rounded">${item.copyCode}</span>
+                                            </div>
+                                            <div class="text-[11px] text-slate-500 flex justify-between">
+                                                <span>Trả ngày: ${formatDateVN(item.returnDate)}</span>
+                                                <span class="text-emerald-600 font-semibold">${item.returnStatus}</span>
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            ` : ''}
+                        </div>
+                    `;
+                } else if (STATE.readerTab === 'notifications') {
+                    const myNotis = DB.notifications.filter(n => n.readerId === reader.id);
+                    bodyHTML = `
+                        <div class="bg-white px-4 py-3.5 border-b border-slate-200 sticky top-0 z-10">
+                            <h3 class="text-base font-bold text-slate-900">Thông báo (${myNotis.length})</h3>
+                        </div>
+                        <div class="p-4 space-y-2.5">
+                            ${myNotis.length === 0 ? `<div class="text-center py-10 text-xs text-slate-400">Chưa có thông báo nào.</div>` : myNotis.map(n => `
+                                <div class="bg-white rounded-2xl p-3.5 border border-slate-200 flex gap-3">
+                                    <div class="w-9 h-9 rounded-full shrink-0 flex items-center justify-center ${n.type === 'QuaHan' ? 'bg-red-100 text-red-600' : (n.type === 'DenLuotDatTruoc' ? 'bg-amber-100 text-amber-600' : 'bg-vinh-100 text-vinh-700')}">
+                                        <i class="fa-solid ${n.type === 'QuaHan' ? 'fa-triangle-exclamation' : (n.type === 'DenLuotDatTruoc' ? 'fa-bell' : 'fa-circle-info')} text-sm"></i>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <div class="text-xs font-bold text-slate-900">${n.title}</div>
+                                        <p class="text-[11px] text-slate-600 mt-0.5 leading-relaxed">${n.content}</p>
+                                        <div class="text-[10px] text-slate-400 mt-1">${n.time}</div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                } else if (STATE.readerTab === 'profile') {
+                    // M-05: Hồ sơ & Thẻ thư viện QR (UC-02)
+                    bodyHTML = `
+                        <div class="bg-white px-4 py-3.5 border-b border-slate-200">
+                            <h3 class="text-base font-bold text-slate-900">Tài khoản & Thẻ thư viện</h3>
+                        </div>
+                        <div class="p-4 space-y-4">
+                            <!-- Digital Card -->
+                            <div class="rounded-2xl bg-gradient-to-br from-vinh-800 to-vinh-600 text-white p-4 shadow-lg relative overflow-hidden">
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="text-[10px] font-bold uppercase tracking-wider text-blue-200">Thẻ Thư viện Đại học Vinh</span>
+                                    ${renderStatusBadge(reader.cardStatus)}
+                                </div>
+                                <div class="text-base font-bold">${reader.name}</div>
+                                <div class="text-xs text-blue-100 mt-0.5">MSV: ${reader.msv} • ${reader.unit}</div>
+                                <div class="mt-4 bg-white rounded-xl p-3 text-slate-900 flex items-center justify-between">
+                                    <div>
+                                        <div class="text-[10px] text-slate-500">Mã thẻ quét tại quầy</div>
+                                        <div class="text-sm font-mono font-extrabold text-vinh-800">${reader.cardCode}</div>
+                                        <div class="text-[10px] text-slate-400 mt-0.5">HSD: ${formatDateVN(reader.cardExpiry)}</div>
+                                    </div>
+                                    <div class="w-14 h-14 bg-slate-900 rounded-lg flex items-center justify-center text-white text-2xl">
+                                        <i class="fa-solid fa-qrcode"></i>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Switch Account for Demo -->
+                            <div class="bg-white rounded-2xl p-3.5 border border-slate-200 space-y-2">
+                                <div class="text-xs font-bold text-slate-700">Đổi nhanh tài khoản Độc giả (Demo):</div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <button onclick="setReaderAccount('SV01')" class="py-2 rounded-xl text-xs font-semibold border ${STATE.currentReaderId==='SV01' ? 'bg-vinh-50 border-vinh-500 text-vinh-700' : 'border-slate-200 text-slate-600'}">Nguyễn Văn A (SV01)</button>
+                                    <button onclick="setReaderAccount('SV02')" class="py-2 rounded-xl text-xs font-semibold border ${STATE.currentReaderId==='SV02' ? 'bg-vinh-50 border-vinh-500 text-vinh-700' : 'border-slate-200 text-slate-600'}">Trần Thị B (SV02)</button>
+                                </div>
+                            </div>
+
+                            <button onclick="STATE.readerLoggedIn = false; render();" class="w-full py-2.5 rounded-xl border border-red-200 bg-red-50 text-red-600 text-xs font-bold hover:bg-red-100 transition">
+                                <i class="fa-solid fa-right-from-bracket mr-1.5"></i>Đăng xuất
+                            </button>
+                        </div>
+                    `;
+                }
+
+                screenHTML = `
+                    <div class="flex flex-col h-full bg-slate-50">
+                        <div class="flex-1 overflow-y-auto">${bodyHTML}</div>
+                        <!-- Bottom Navigation Bar -->
+                        <div class="bg-white border-t border-slate-200 grid grid-cols-4 py-2 px-1 shrink-0">
+                            <button onclick="setReaderTab('home')" class="flex flex-col items-center gap-0.5 ${STATE.readerTab==='home' ? 'text-vinh-700' : 'text-slate-400'}">
+                                <i class="fa-solid fa-house text-base"></i>
+                                <span class="text-[10px] font-semibold">Tra cứu</span>
+                            </button>
+                            <button onclick="setReaderTab('mybooks')" class="flex flex-col items-center gap-0.5 ${STATE.readerTab==='mybooks' ? 'text-vinh-700' : 'text-slate-400'}">
+                                <i class="fa-solid fa-book-bookmark text-base"></i>
+                                <span class="text-[10px] font-semibold">Của tôi</span>
+                            </button>
+                            <button onclick="setReaderTab('notifications')" class="relative flex flex-col items-center gap-0.5 ${STATE.readerTab==='notifications' ? 'text-vinh-700' : 'text-slate-400'}">
+                                <i class="fa-solid fa-bell text-base"></i>
+                                ${unreadNotis > 0 ? `<span class="absolute top-0 right-5 w-2 h-2 rounded-full bg-red-500"></span>` : ''}
+                                <span class="text-[10px] font-semibold">Thông báo</span>
+                            </button>
+                            <button onclick="setReaderTab('profile')" class="flex flex-col items-center gap-0.5 ${STATE.readerTab==='profile' ? 'text-vinh-700' : 'text-slate-400'}">
+                                <i class="fa-solid fa-id-card text-base"></i>
+                                <span class="text-[10px] font-semibold">Thẻ QR</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            return `
+                <div class="max-w-6xl mx-auto px-4 py-6 flex flex-col lg:flex-row items-center lg:items-start justify-center gap-8">
+                    <!-- Phone Mockup -->
+                    <div class="w-full max-w-[380px] h-[720px] bg-white rounded-[40px] phone-frame overflow-hidden flex flex-col relative shrink-0">
+                        <!-- Status bar -->
+                        <div class="bg-slate-900 text-white px-6 py-1.5 text-[11px] font-semibold flex justify-between items-center shrink-0">
+                            <span>09:41</span>
+                            <div class="w-20 h-4 bg-black rounded-full"></div>
+                            <span class="flex items-center gap-1.5"><i class="fa-solid fa-wifi text-[10px]"></i><i class="fa-solid fa-battery-full text-[10px]"></i></span>
+                        </div>
+                        <div class="flex-1 overflow-hidden">${screenHTML}</div>
+                    </div>
+
+                    <!-- Demo Walkthrough Guide Card -->
+                    <div class="w-full max-w-md space-y-4">
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs">
+                            <div class="flex items-center gap-2 text-vinh-700 font-bold text-sm mb-2">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                                <span>Kịch bản Demo nhanh khi bảo vệ đồ án</span>
+                            </div>
+                            <ol class="text-xs text-slate-600 space-y-2.5 list-decimal pl-4 leading-relaxed">
+                                <li><strong>Test Đặt trước sách hết bản (UC-07):</strong> Trên điện thoại bên trái, bấm vào cuốn <em>"Cấu trúc dữ liệu và Giải thuật"</em> (đang <strong>Hết bản 0/3</strong>) → Bấm nút cam <strong>Đặt trước sách này</strong>.</li>
+                                <li><strong>Test Trả sách 1 phần & Tự động giữ chỗ (UC-06 & UC-08):</strong> Chuyển lên thanh trên cùng chọn <strong>Web Thủ thư</strong> → Vào mục <strong>Nhận trả sách</strong> → Chọn phiếu <code>PM-2026002</code> (Trần Thị B) → Tick trả cuốn <code>CTDL-01</code>. Hệ thống sẽ <strong>tự động giữ chỗ</strong> cuốn vừa trả cho người đặt trước ở Bước 1!</li>
+                                <li><strong>Test Báo lỗi mượn sách đang giữ chỗ (UC-05):</strong> Vào <strong>Lập phiếu mượn</strong> → Chọn độc giả <em>Nguyễn Văn A</em> → Thử nhập mã <code>CTDL-03</code> để xem hệ thống báo lỗi đỏ chính xác.</li>
+                                <li><strong>Test Nhắc hạn quá hạn (UC-11):</strong> Vào <strong>Quá hạn & Thu phạt</strong> → Bấm <strong>Nhắc hạn</strong> cho <em>Nguyễn Văn A</em> → Quay lại <strong>App Độc giả</strong> thấy chuông thông báo báo đỏ ngay lập tức!</li>
+                            </ol>
+                        </div>
+
+                        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs flex items-center justify-between">
+                            <div>
+                                <div class="text-xs font-bold text-slate-800">Đang xem với vai trò Độc giả</div>
+                                <div class="text-[11px] text-slate-500">Tài khoản: <strong>${reader.name} (${reader.id})</strong></div>
+                            </div>
+                            <button onclick="switchMode('librarian')" class="px-3.5 py-2 rounded-xl bg-vinh-700 hover:bg-vinh-800 text-white text-xs font-semibold transition">
+                                Sang Web Thủ thư <i class="fa-solid fa-arrow-right ml-1"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // =========================================================================
+        // 7. RENDER GIAO DIỆN WEB DESKTOP THỦ THƯ & QUẢN TRỊ VIÊN
+        // =========================================================================
+        function renderWebView() {
+            const isAdmin = STATE.mode === 'admin';
+            const totalCopies = DB.copies.length;
+            const borrowingCopies = DB.copies.filter(c => c.status === 'DangMuon').length;
+            const overdueItems = DB.loanItems.filter(i => i.returnStatus === 'ChuaTra' && getOverdueDays(i.dueDate) > 0);
+            const activeResCount = DB.reservations.filter(r => r.status === 'DangCho' || r.status === 'SanSangNhan').length;
+
+            const navItems = [
+                { id: 'dashboard', icon: 'fa-chart-pie', label: 'Tổng quan (UC-12)' },
+                { id: 'catalog', icon: 'fa-book', label: 'Kho sách (UC-09)' },
+                { id: 'borrow', icon: 'fa-file-circle-plus', label: 'Lập phiếu mượn (UC-05)' },
+                { id: 'return', icon: 'fa-rotate-left', label: 'Nhận trả sách (UC-06)' },
+                { id: 'reservations', icon: 'fa-clock', label: 'Đặt trước & Giữ chỗ (UC-08)', badge: activeResCount },
+                { id: 'overdue', icon: 'fa-triangle-exclamation', label: 'Quá hạn & Phạt (UC-11)', badge: overdueItems.length, badgeRed: true },
+                { id: 'readers', icon: 'fa-users', label: 'Độc giả & Thẻ (UC-10)' },
+                ...(isAdmin ? [{ id: 'settings', icon: 'fa-gear', label: 'Cấu hình hệ thống (UC-12)' }] : [])
+            ];
+
+            let contentHTML = '';
+
+            // --- W-01: DASHBOARD ---
+            if (STATE.webTab === 'dashboard') {
+                const readyCount = DB.copies.filter(c => c.status === 'SanSang').length;
+                const heldCount = DB.copies.filter(c => c.status === 'DangGiuCho').length;
+                const maintCount = DB.copies.filter(c => c.status === 'BaoTri' || c.status === 'DaMat').length;
+
+                contentHTML = `
+                    <div class="space-y-6 fade-in">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <h1 class="text-xl font-extrabold text-slate-900">Tổng quan Thư viện Đại học Vinh</h1>
+                                <p class="text-xs text-slate-500">Số liệu cập nhật trực tiếp từ 12 bảng CSDL • Ngày giả lập: ${formatDateVN(TODAY)}</p>
+                            </div>
+                            <button onclick="STATE.webTab='borrow'; render();" class="px-4 py-2 rounded-xl bg-vinh-700 hover:bg-vinh-800 text-white text-xs font-bold shadow-xs transition">
+                                <i class="fa-solid fa-plus mr-1.5"></i>Lập phiếu mượn nhanh
+                            </button>
+                        </div>
+
+                        <!-- KPI Cards -->
+                        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
+                                <div class="text-xs font-medium text-slate-500">Tổng bản sách vật lý</div>
+                                <div class="text-2xl font-extrabold text-slate-900 mt-1">${totalCopies} <span class="text-xs font-normal text-slate-400">(${DB.titles.length} đầu sách)</span></div>
+                            </div>
+                            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
+                                <div class="text-xs font-medium text-slate-500">Đang cho mượn</div>
+                                <div class="text-2xl font-extrabold text-vinh-700 mt-1">${borrowingCopies} <span class="text-xs font-normal text-slate-400">bản</span></div>
+                            </div>
+                            <div class="bg-white p-4 rounded-2xl border border-red-200 bg-red-50/30 shadow-2xs">
+                                <div class="text-xs font-medium text-red-600">Quá hạn chưa trả</div>
+                                <div class="text-2xl font-extrabold text-red-600 mt-1">${overdueItems.length} <span class="text-xs font-normal text-red-400">bản</span></div>
+                            </div>
+                            <div class="bg-white p-4 rounded-2xl border border-amber-200 bg-amber-50/30 shadow-2xs">
+                                <div class="text-xs font-medium text-amber-700">Hàng chờ đặt trước</div>
+                                <div class="text-2xl font-extrabold text-amber-600 mt-1">${activeResCount} <span class="text-xs font-normal text-amber-500">yêu cầu</span></div>
+                            </div>
+                        </div>
+
+                        <!-- Status Breakdown & Recent Loans -->
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs space-y-3">
+                                <h3 class="text-sm font-bold text-slate-900">Phân bố trạng thái Bản sách</h3>
+                                ${[
+                                    { label: 'Sẵn sàng trên kệ', count: readyCount, color: 'bg-emerald-500' },
+                                    { label: 'Đang cho mượn', count: borrowingCopies, color: 'bg-vinh-600' },
+                                    { label: 'Đang giữ chỗ (Đặt trước)', count: heldCount, color: 'bg-amber-500' },
+                                    { label: 'Bảo trì / Mất', count: maintCount, color: 'bg-slate-400' }
+                                ].map(row => {
+                                    const pct = totalCopies ? Math.round((row.count / totalCopies) * 100) : 0;
+                                    return `
+                                        <div>
+                                            <div class="flex justify-between text-xs mb-1">
+                                                <span class="font-medium text-slate-700">${row.label}</span>
+                                                <span class="font-bold text-slate-900">${row.count} (${pct}%)</span>
+                                            </div>
+                                            <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                                                <div class="${row.color} h-full rounded-full" style="width: ${pct}%"></div>
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+
+                            <div class="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
+                                <h3 class="text-sm font-bold text-slate-900 mb-3">Phiếu mượn gần đây</h3>
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left text-xs">
+                                        <thead class="text-slate-500 border-b border-slate-100">
+                                            <tr>
+                                                <th class="pb-2 font-semibold">Mã phiếu</th>
+                                                <th class="pb-2 font-semibold">Độc giả</th>
+                                                <th class="pb-2 font-semibold">Số cuốn</th>
+                                                <th class="pb-2 font-semibold">Ngày mượn</th>
+                                                <th class="pb-2 font-semibold">Trạng thái</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-slate-100">
+                                            ${DB.loans.map(l => {
+                                                const r = getReaderById(l.readerId);
+                                                const count = DB.loanItems.filter(i => i.loanId === l.id).length;
+                                                return `
+                                                    <tr class="hover:bg-slate-50">
+                                                        <td class="py-2.5 font-mono font-bold text-vinh-700">${l.id}</td>
+                                                        <td class="py-2.5 font-medium text-slate-800">${r.name} <span class="text-slate-400">(${r.id})</span></td>
+                                                        <td class="py-2.5">${count} cuốn</td>
+                                                        <td class="py-2.5 text-slate-500">${formatDateVN(l.loanDate)}</td>
+                                                        <td class="py-2.5">${renderStatusBadge(l.status)}</td>
+                                                    </tr>
+                                                `;
+                                            }).join('')}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // --- W-02: QUẢN LÝ KHO SÁCH (ĐẦU SÁCH & BẢN SÁCH - UC-09) ---
+            else if (STATE.webTab === 'catalog') {
+                const selectedTitle = getTitleById(STATE.catalogSelectedTitleId) || DB.titles[0];
+                const selectedCopies = getCopiesByTitle(selectedTitle.id);
+                const filtered = DB.titles.filter(t => !STATE.catalogSearch || t.title.toLowerCase().includes(STATE.catalogSearch.toLowerCase()) || t.isbn.toLowerCase().includes(STATE.catalogSearch.toLowerCase()));
+
+                contentHTML = `
+                    <div class="space-y-5 fade-in">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <h1 class="text-xl font-extrabold text-slate-900">Quản lý Kho sách (Đầu sách & Bản sách)</h1>
+                                <p class="text-xs text-slate-500">Minh họa quan hệ 1–N giữa <code>tbl_DauSach</code> và <code>tbl_BanSach</code></p>
+                            </div>
+                            <input type="text" value="${STATE.catalogSearch}" oninput="STATE.catalogSearch = this.value; render();"
+                                placeholder="Tìm đầu sách hoặc ISBN..."
+                                class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs w-64 outline-none focus:ring-2 focus:ring-vinh-500">
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                            <!-- Left: Đầu sách -->
+                            <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+                                <div class="px-4 py-3 border-b border-slate-100 font-bold text-xs uppercase tracking-wider text-slate-500">Danh sách Đầu sách (${filtered.length})</div>
+                                <div class="divide-y divide-slate-100">
+                                    ${filtered.map(t => {
+                                        const cList = getCopiesByTitle(t.id);
+                                        const avail = cList.filter(c => c.status === 'SanSang').length;
+                                        const active = t.id === selectedTitle.id;
+                                        return `
+                                            <div onclick="STATE.catalogSelectedTitleId = ${t.id}; render();"
+                                                class="p-3.5 cursor-pointer transition flex items-center justify-between gap-3 ${active ? 'bg-vinh-50 border-l-4 border-vinh-700' : 'hover:bg-slate-50'}">
+                                                <div class="min-w-0">
+                                                    <div class="text-sm font-bold text-slate-900 truncate">${t.title}</div>
+                                                    <div class="text-xs text-slate-500">${t.author} • ${t.shelf} • ${getCategoryName(t.categoryId)}</div>
+                                                </div>
+                                                <div class="text-right shrink-0">
+                                                    <div class="text-xs font-bold ${avail > 0 ? 'text-emerald-600' : 'text-red-600'}">${avail}/${cList.length} sẵn sàng</div>
+                                                    <div class="text-[10px] text-slate-400">Bấm để xem bản sách</div>
+                                                </div>
+                                            </div>
+                                        `;
+                                    }).join('')}
+                                </div>
+                            </div>
+
+                            <!-- Right: Bản sách vật lý của Đầu sách đang chọn -->
+                            <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-2xs p-4 flex flex-col">
+                                <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
+                                    <div>
+                                        <span class="text-[10px] font-bold uppercase tracking-wider text-vinh-600">Các bản sách vật lý của</span>
+                                        <h3 class="text-sm font-bold text-slate-900 leading-snug">${selectedTitle.title}</h3>
+                                    </div>
+                                    <button onclick="openAddCopyModal(${selectedTitle.id})" class="px-3 py-1.5 rounded-lg bg-vinh-700 hover:bg-vinh-800 text-white text-xs font-semibold shrink-0">
+                                        <i class="fa-solid fa-plus mr-1"></i>Thêm bản
+                                    </button>
+                                </div>
+                                <div class="mt-3 space-y-2.5 flex-1">
+                                    ${selectedCopies.map(c => `
+                                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                                            <div>
+                                                <div class="font-mono font-bold text-xs text-slate-900">${c.code}</div>
+                                                <div class="text-[11px] text-slate-500">Vật lý: ${c.condition} • Nhập: ${formatDateVN(c.importDate)}</div>
+                                            </div>
+                                            <div class="flex items-center gap-2">
+                                                ${renderStatusBadge(c.status)}
+                                                ${(c.status === 'SanSang' || c.status === 'BaoTri') ? `
+                                                    <button onclick="toggleCopyMaintenance('${c.code}')" title="Chuyển trạng thái Bảo trì / Sẵn sàng"
+                                                        class="w-7 h-7 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 text-xs flex items-center justify-center">
+                                                        <i class="fa-solid fa-wrench"></i>
+                                                    </button>
+                                                ` : ''}
+                                            </div>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // --- W-03: LẬP PHIẾU MƯỢN SÁCH (UC-05) ---
+            else if (STATE.webTab === 'borrow') {
+                const reader = getReaderById(STATE.borrowReaderId);
+                const activeCount = reader ? getActiveBorrowedItemsByReader(reader.id).length : 0;
+                const readerOverdue = reader ? getOverdueItemsByReader(reader.id).length : 0;
+                const dueDate = addDays(TODAY, DB.config.SO_NGAY_MUON);
+
+                contentHTML = `
+                    <div class="space-y-5 fade-in">
+                        <div>
+                            <h1 class="text-xl font-extrabold text-slate-900">Lập phiếu mượn sách (UC-05)</h1>
+                            <p class="text-xs text-slate-500">Hệ thống tự động kiểm tra trạng thái thẻ, nợ quá hạn, hạn mức tối đa (${DB.config.SO_SACH_TOI_DA} cuốn) và trạng thái từng bản sách.</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                            <!-- Cột trái 70%: Chọn độc giả & Quét bản sách -->
+                            <div class="lg:col-span-8 space-y-4">
+                                <!-- Bước 1: Độc giả -->
+                                <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs space-y-3">
+                                    <div class="text-xs font-bold uppercase tracking-wider text-slate-500">1. Chọn độc giả / Quét thẻ QR</div>
+                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                        ${DB.readers.map(r => `
+                                            <button onclick="selectBorrowReader('${r.id}')"
+                                                class="p-2.5 rounded-xl border text-left transition ${STATE.borrowReaderId===r.id ? 'border-vinh-600 bg-vinh-50 ring-1 ring-vinh-600' : 'border-slate-200 hover:bg-slate-50'}">
+                                                <div class="flex items-center justify-between">
+                                                    <span class="text-xs font-bold text-slate-900">${r.name}</span>
+                                                    ${renderStatusBadge(r.cardStatus)}
+                                                </div>
+                                                <div class="text-[11px] text-slate-500 mt-0.5">${r.cardCode} • Giữ ${getActiveBorrowedItemsByReader(r.id).length}/${DB.config.SO_SACH_TOI_DA}</div>
+                                            </button>
+                                        `).join('')}
+                                    </div>
+                                    ${reader && readerOverdue > 0 ? `
+                                        <div class="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-center gap-2">
+                                            <i class="fa-solid fa-circle-exclamation text-sm"></i>
+                                            <span><strong>Cảnh báo:</strong> Độc giả ${reader.name} đang có <strong>${readerOverdue} cuốn quá hạn</strong> chưa trả. Theo quy định sẽ bị từ chối mượn mới!</span>
+                                        </div>
+                                    ` : ''}
+                                </div>
+
+                                <!-- Bước 2: Quét / Nhập mã bản sách -->
+                                <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs space-y-3">
+                                    <div class="text-xs font-bold uppercase tracking-wider text-slate-500">2. Quét mã vạch / Nhập mã bản sách (MaBanSach)</div>
+                                    <div class="flex gap-2">
+                                        <input type="text" value="${STATE.borrowCopyInput}"
+                                            oninput="STATE.borrowCopyInput = this.value;"
+                                            onkeydown="if(event.key==='Enter') addCopyToBorrowCart();"
+                                            placeholder="Nhập mã bản sách (VD: PTTK-01, CSDL-01, CTDL-03)..."
+                                            class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-vinh-500 uppercase">
+                                        <button onclick="addCopyToBorrowCart()" class="px-4 py-2 rounded-xl bg-vinh-700 hover:bg-vinh-800 text-white text-xs font-bold">
+                                            <i class="fa-solid fa-plus mr-1"></i>Thêm
+                                        </button>
+                                    </div>
+
+                                    <!-- Gợi ý bấm nhanh để test cả trường hợp đúng & lỗi -->
+                                    <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                                        <span class="text-slate-400">Thử nhanh:</span>
+                                        <button onclick="addCopyToBorrowCart('CSDL-01')" class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 font-mono">CSDL-01 (Sẵn sàng)</button>
+                                        <button onclick="addCopyToBorrowCart('WEB-01')" class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 font-mono">WEB-01 (Sẵn sàng)</button>
+                                        <button onclick="addCopyToBorrowCart('CTDL-03')" class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 font-mono">CTDL-03 (Đang giữ chỗ)</button>
+                                        <button onclick="addCopyToBorrowCart('PTTK-03')" class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 font-mono">PTTK-03 (Bảo trì)</button>
+                                    </div>
+
+                                    <!-- Khung báo lỗi (Frame W-03b) -->
+                                    ${STATE.borrowError ? `
+                                        <div class="p-3 rounded-xl bg-red-50 border border-red-300 text-xs text-red-700 font-medium flex items-start gap-2 fade-in">
+                                            <i class="fa-solid fa-triangle-exclamation mt-0.5"></i>
+                                            <span>${STATE.borrowError}</span>
+                                        </div>
+                                    ` : ''}
+
+                                    <!-- Danh sách tạm -->
+                                    <div class="border border-slate-200 rounded-xl overflow-hidden">
+                                        <table class="w-full text-left text-xs">
+                                            <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                                                <tr>
+                                                    <th class="px-3 py-2">Mã bản</th>
+                                                    <th class="px-3 py-2">Tên đầu sách</th>
+                                                    <th class="px-3 py-2">Trạng thái</th>
+                                                    <th class="px-3 py-2 text-right">Xóa</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody class="divide-y divide-slate-100">
+                                                ${STATE.borrowCart.length === 0 ? `
+                                                    <tr><td colspan="4" class="px-3 py-6 text-center text-slate-400">Chưa có bản sách nào trong phiếu.</td></tr>
+                                                ` : STATE.borrowCart.map(code => {
+                                                    const c = getCopyByCode(code);
+                                                    const t = getTitleById(c.titleId);
+                                                    return `
+                                                        <tr>
+                                                            <td class="px-3 py-2.5 font-mono font-bold text-vinh-700">${c.code}</td>
+                                                            <td class="px-3 py-2.5 font-medium text-slate-900">${t.title}</td>
+                                                            <td class="px-3 py-2.5">${renderStatusBadge(c.status)}</td>
+                                                            <td class="px-3 py-2.5 text-right">
+                                                                <button onclick="removeCopyFromBorrowCart('${c.code}')" class="text-red-500 hover:text-red-700"><i class="fa-solid fa-trash"></i></button>
+                                                            </td>
+                                                        </tr>
+                                                    `;
+                                                }).join('')}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Cột phải 30%: Tóm tắt & Xác nhận -->
+                            <div class="lg:col-span-4 bg-white rounded-2xl p-5 border border-slate-200 shadow-2xs flex flex-col justify-between h-fit space-y-4">
+                                <div class="space-y-3">
+                                    <h3 class="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2">Tóm tắt phiếu mượn</h3>
+                                    <div class="space-y-2 text-xs">
+                                        <div class="flex justify-between"><span class="text-slate-500">Độc giả:</span><span class="font-bold text-slate-900">${reader ? reader.name : '—'}</span></div>
+                                        <div class="flex justify-between"><span class="text-slate-500">Ngày mượn:</span><span class="font-semibold">${formatDateVN(TODAY)}</span></div>
+                                        <div class="flex justify-between"><span class="text-slate-500">Hạn trả (+${DB.config.SO_NGAY_MUON} ngày):</span><span class="font-bold text-vinh-700">${formatDateVN(dueDate)}</span></div>
+                                        <div class="flex justify-between"><span class="text-slate-500">Số sách mới:</span><span class="font-bold">${STATE.borrowCart.length} cuốn</span></div>
+                                        <div class="flex justify-between"><span class="text-slate-500">Tổng sau khi mượn:</span><span class="font-bold ${activeCount + STATE.borrowCart.length > DB.config.SO_SACH_TOI_DA ? 'text-red-600' : 'text-emerald-600'}">${activeCount + STATE.borrowCart.length} / ${DB.config.SO_SACH_TOI_DA} cuốn</span></div>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 mb-1">Ghi chú phiếu</label>
+                                        <textarea rows="2" oninput="STATE.borrowNote = this.value;" placeholder="Ghi chú thêm (nếu có)..." class="w-full p-2.5 border border-slate-200 rounded-xl text-xs outline-none">${STATE.borrowNote}</textarea>
+                                    </div>
+                                </div>
+                                <button onclick="submitBorrowLoan()" class="w-full py-3 rounded-xl bg-vinh-700 hover:bg-vinh-800 text-white font-bold text-sm shadow-sm transition">
+                                    <i class="fa-solid fa-check-double mr-1.5"></i>Xác nhận lập phiếu
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // --- W-04: NHẬN TRẢ SÁCH TỪNG PHẦN & TÍNH PHẠT (UC-06) ---
+            else if (STATE.webTab === 'return') {
+                const activeLoans = DB.loans.filter(l => l.status !== 'DaHoanThanh');
+                const selectedLoan = DB.loans.find(l => l.id === STATE.returnSelectedLoanId) || activeLoans[0];
+                const unreturnedItems = selectedLoan ? DB.loanItems.filter(i => i.loanId === selectedLoan.id && i.returnStatus === 'ChuaTra') : [];
+
+                let totalFinePreview = 0;
+                let checkedCount = 0;
+                let reservationAlerts = [];
+
+                unreturnedItems.forEach(item => {
+                    if (STATE.returnCheckedItems[item.id]) {
+                        checkedCount++;
+                        const cond = STATE.returnConditions[item.id] || 'DaTraNguyenVen';
+                        const overdue = getOverdueDays(item.dueDate);
+                        totalFinePreview += overdue * DB.config.TIEN_PHAT_MOI_NGAY;
+                        if (cond === 'HuHong') totalFinePreview += 30000;
+                        if (cond === 'DaMat') totalFinePreview += 150000;
+
+                        const copy = getCopyByCode(item.copyCode);
+                        const nextWaiting = DB.reservations.find(r => r.titleId === copy.titleId && r.status === 'DangCho');
+                        if (nextWaiting && cond === 'DaTraNguyenVen') {
+                            reservationAlerts.push({ copyCode: item.copyCode, readerName: getReaderById(nextWaiting.readerId).name });
+                        }
+                    }
+                });
+
+                contentHTML = `
+                    <div class="space-y-5 fade-in">
+                        <div>
+                            <h1 class="text-xl font-extrabold text-slate-900">Nhận trả sách từng phần & Tính phạt (UC-06)</h1>
+                            <p class="text-xs text-slate-500">Hỗ trợ tick trả lẻ từng bản sách trong cùng 1 phiếu; tự động tính tiền phạt và kích hoạt giữ chỗ nếu có người đặt trước.</p>
+                        </div>
+
+                        <!-- Danh sách phiếu đang mở để chọn nhanh -->
+                        <div class="flex flex-wrap gap-2">
+                            ${activeLoans.length === 0 ? `<div class="text-xs text-slate-500">Tất cả các phiếu mượn đều đã hoàn thành!</div>` : activeLoans.map(l => {
+                                const r = getReaderById(l.readerId);
+                                const rem = DB.loanItems.filter(i => i.loanId === l.id && i.returnStatus === 'ChuaTra').length;
+                                return `
+                                    <button onclick="selectReturnLoan('${l.id}')"
+                                        class="px-3.5 py-2 rounded-xl border text-xs font-semibold transition flex items-center gap-2 ${selectedLoan && selectedLoan.id===l.id ? 'bg-vinh-700 text-white border-vinh-700 shadow-xs' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">
+                                        <span class="font-mono">${l.id}</span>
+                                        <span>• ${r.name} (còn ${rem} cuốn)</span>
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+
+                        ${selectedLoan && unreturnedItems.length > 0 ? `
+                            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-2xs space-y-4">
+                                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                                    <div>
+                                        <div class="text-sm font-bold text-slate-900">Phiếu ${selectedLoan.id} — Độc giả: ${getReaderById(selectedLoan.readerId).name}</div>
+                                        <div class="text-xs text-slate-500">Ngày mượn: ${formatDateVN(selectedLoan.loanDate)} • Trạng thái phiếu: ${renderStatusBadge(selectedLoan.status)}</div>
+                                    </div>
+                                    <span class="text-xs text-slate-500">Tick chọn những cuốn độc giả mang đến trả hôm nay</span>
+                                </div>
+
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left text-xs">
+                                        <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                                            <tr>
+                                                <th class="px-3 py-2.5 w-10">Trả</th>
+                                                <th class="px-3 py-2.5">Mã bản sách</th>
+                                                <th class="px-3 py-2.5">Tên đầu sách</th>
+                                                <th class="px-3 py-2.5">Hạn trả</th>
+                                                <th class="px-3 py-2.5">Tình trạng khi trả</th>
+                                                <th class="px-3 py-2.5 text-right">Phạt dự kiến</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-slate-100">
+                                            ${unreturnedItems.map(item => {
+                                                const copy = getCopyByCode(item.copyCode);
+                                                const title = getTitleById(copy.titleId);
+                                                const overdue = getOverdueDays(item.dueDate);
+                                                const checked = !!STATE.returnCheckedItems[item.id];
+                                                const cond = STATE.returnConditions[item.id] || 'DaTraNguyenVen';
+                                                let itemFine = overdue * DB.config.TIEN_PHAT_MOI_NGAY + (cond === 'HuHong' ? 30000 : (cond === 'DaMat' ? 150000 : 0));
+                                                return `
+                                                    <tr class="${checked ? 'bg-vinh-50/40' : ''}">
+                                                        <td class="px-3 py-3">
+                                                            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleReturnCheck(${item.id})" class="w-4 h-4 accent-vinh-700 cursor-pointer">
+                                                        </td>
+                                                        <td class="px-3 py-3 font-mono font-bold text-vinh-700">${item.copyCode}</td>
+                                                        <td class="px-3 py-3 font-medium text-slate-900">${title.title}</td>
+                                                        <td class="px-3 py-3">
+                                                            ${formatDateVN(item.dueDate)}
+                                                            ${overdue > 0 ? `<div class="text-[10px] font-bold text-red-600">Trễ ${overdue} ngày</div>` : `<div class="text-[10px] text-emerald-600">Đúng hạn</div>`}
+                                                        </td>
+                                                        <td class="px-3 py-3">
+                                                            <select onchange="changeReturnCondition(${item.id}, this.value)" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs outline-none">
+                                                                <option value="DaTraNguyenVen" ${cond==='DaTraNguyenVen'?'selected':''}>Nguyên vẹn</option>
+                                                                <option value="HuHong" ${cond==='HuHong'?'selected':''}>Hư hỏng (+30.000đ)</option>
+                                                                <option value="DaMat" ${cond==='DaMat'?'selected':''}>Mất sách (+150.000đ)</option>
+                                                            </select>
+                                                        </td>
+                                                        <td class="px-3 py-3 text-right font-bold ${itemFine > 0 ? 'text-red-600' : 'text-slate-400'}">
+                                                            ${checked ? formatVND(itemFine) : '—'}
+                                                        </td>
+                                                    </tr>
+                                                `;
+                                            }).join('')}
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <!-- Cảnh báo tự động giữ chỗ cho hàng chờ đặt trước -->
+                                ${reservationAlerts.map(a => `
+                                    <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-900 flex items-start gap-2.5">
+                                        <i class="fa-solid fa-bell text-amber-600 text-sm mt-0.5"></i>
+                                        <div>
+                                            <strong>LƯU Ý GIỮ CHỖ TỰ ĐỘNG (UC-08):</strong> Bản sách <code>${a.copyCode}</code> đang có hàng chờ đặt trước!
+                                            Ngay khi xác nhận trả, hệ thống sẽ chuyển bản này sang trạng thái <strong>Đang giữ chỗ</strong> cho <strong>${a.readerName}</strong> và gửi thông báo về App Độc giả.
+                                        </div>
+                                    </div>
+                                `).join('')}
+
+                                <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-4">
+                                    <div class="text-sm">
+                                        <span class="text-slate-500">Tổng tiền phạt cần thu:</span>
+                                        <span class="ml-2 text-lg font-extrabold ${totalFinePreview > 0 ? 'text-red-600' : 'text-emerald-600'}">${formatVND(totalFinePreview)}</span>
+                                    </div>
+                                    <button onclick="executeReturnSelected()" class="px-5 py-2.5 rounded-xl bg-vinh-700 hover:bg-vinh-800 text-white text-xs font-bold shadow-sm transition">
+                                        <i class="fa-solid fa-check mr-1.5"></i>Xác nhận trả ${checkedCount} cuốn đã chọn
+                                    </button>
+                                </div>
+                            </div>
+                        ` : `
+                            <div class="bg-white rounded-2xl p-10 text-center border border-slate-200 text-sm text-slate-500">
+                                Phiếu này đã trả đủ sách hoặc không có phiếu đang mở.
+                            </div>
+                        `}
+                    </div>
+                `;
+            }
+
+            // --- W-05: QUẢN LÝ HÀNG CHỜ ĐẶT TRƯỚC & GIỮ CHỖ (UC-08) ---
+            else if (STATE.webTab === 'reservations') {
+                const list = DB.reservations.filter(r => STATE.resFilter === 'ALL' || r.status === STATE.resFilter);
+                contentHTML = `
+                    <div class="space-y-5 fade-in">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <h1 class="text-xl font-extrabold text-slate-900">Hàng chờ đặt trước & Giữ chỗ (UC-08)</h1>
+                                <p class="text-xs text-slate-500">Tính năng sáng tạo: Xếp hàng FIFO khi hết bản, tự động giữ chỗ ${DB.config.GIO_GIU_CHO}h khi có sách trả về.</p>
+                            </div>
+                            <div class="flex gap-1.5 bg-white p-1 rounded-xl border border-slate-200">
+                                ${[
+                                    { id: 'ALL', label: 'Tất cả' },
+                                    { id: 'SanSangNhan', label: 'Sẵn sàng nhận' },
+                                    { id: 'DangCho', label: 'Đang chờ' }
+                                ].map(f => `
+                                    <button onclick="STATE.resFilter='${f.id}'; render();" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${STATE.resFilter===f.id ? 'bg-vinh-700 text-white' : 'text-slate-600 hover:bg-slate-50'}">${f.label}</button>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                                    <tr>
+                                        <th class="px-4 py-3">Mã ĐT</th>
+                                        <th class="px-4 py-3">Độc giả</th>
+                                        <th class="px-4 py-3">Đầu sách</th>
+                                        <th class="px-4 py-3">Bản giữ chỗ</th>
+                                        <th class="px-4 py-3">Hạn nhận</th>
+                                        <th class="px-4 py-3">Trạng thái</th>
+                                        <th class="px-4 py-3 text-right">Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    ${list.map(r => `
+                                        <tr class="hover:bg-slate-50">
+                                            <td class="px-4 py-3 font-mono font-bold text-slate-800">${r.id}</td>
+                                            <td class="px-4 py-3 font-semibold">${getReaderById(r.readerId).name}</td>
+                                            <td class="px-4 py-3">${getTitleById(r.titleId).title}</td>
+                                            <td class="px-4 py-3 font-mono font-bold text-vinh-700">${r.reservedCopyCode || '—'}</td>
+                                            <td class="px-4 py-3 text-slate-600">${r.holdUntil || 'Đang xếp hàng'}</td>
+                                            <td class="px-4 py-3">${renderStatusBadge(r.status)}</td>
+                                            <td class="px-4 py-3 text-right space-x-1.5 whitespace-nowrap">
+                                                ${r.status === 'SanSangNhan' ? `
+                                                    <button onclick="fulfillReservation('${r.id}')" class="px-2.5 py-1 rounded-lg bg-vinh-700 hover:bg-vinh-800 text-white font-semibold">Cho mượn</button>
+                                                    <button onclick="expireAndTransferReservation('${r.id}')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 font-semibold">Hết hạn/Chuyển lượt</button>
+                                                ` : (r.status === 'DangCho' ? `
+                                                    <button onclick="cancelReservation('${r.id}')" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 font-semibold">Hủy</button>
+                                                ` : '<span class="text-slate-400">—</span>')}
+                                            </td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // --- W-06: QUÁ HẠN & THU PHẠT (UC-11) ---
+            else if (STATE.webTab === 'overdue') {
+                contentHTML = `
+                    <div class="space-y-5 fade-in">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <h1 class="text-xl font-extrabold text-slate-900">Theo dõi Quá hạn & Thu phạt (UC-11)</h1>
+                                <p class="text-xs text-slate-500">Mức phạt hiện tại: ${formatVND(DB.config.TIEN_PHAT_MOI_NGAY)}/ngày quá hạn.</p>
+                            </div>
+                            <div class="flex gap-1.5 bg-white p-1 rounded-xl border border-slate-200">
+                                <button onclick="STATE.overdueSubTab='overdue'; render();" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${STATE.overdueSubTab==='overdue' ? 'bg-red-600 text-white' : 'text-slate-600'}">Sách quá hạn (${overdueItems.length})</button>
+                                <button onclick="STATE.overdueSubTab='fines'; render();" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${STATE.overdueSubTab==='fines' ? 'bg-vinh-700 text-white' : 'text-slate-600'}">Phiếu phạt (${DB.fines.length})</button>
+                            </div>
+                        </div>
+
+                        ${STATE.overdueSubTab === 'overdue' ? `
+                            <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-x-auto">
+                                <table class="w-full text-left text-xs">
+                                    <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                                        <tr>
+                                            <th class="px-4 py-3">Mã bản</th>
+                                            <th class="px-4 py-3">Tên sách</th>
+                                            <th class="px-4 py-3">Độc giả</th>
+                                            <th class="px-4 py-3">Hạn trả</th>
+                                            <th class="px-4 py-3">Số ngày trễ</th>
+                                            <th class="px-4 py-3 text-right">Thao tác</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100">
+                                        ${overdueItems.length === 0 ? `<tr><td colspan="6" class="p-8 text-center text-slate-400">Không có bản sách nào quá hạn!</td></tr>` : overdueItems.map(item => {
+                                            const loan = DB.loans.find(l => l.id === item.loanId);
+                                            const r = getReaderById(loan.readerId);
+                                            const t = getTitleById(getCopyByCode(item.copyCode).titleId);
+                                            const days = getOverdueDays(item.dueDate);
+                                            return `
+                                                <tr>
+                                                    <td class="px-4 py-3 font-mono font-bold text-red-600">${item.copyCode}</td>
+                                                    <td class="px-4 py-3 font-medium">${t.title}</td>
+                                                    <td class="px-4 py-3 font-semibold">${r.name} (${r.id})</td>
+                                                    <td class="px-4 py-3">${formatDateVN(item.dueDate)}</td>
+                                                    <td class="px-4 py-3 font-bold text-red-600">${days} ngày (${formatVND(days * DB.config.TIEN_PHAT_MOI_NGAY)})</td>
+                                                    <td class="px-4 py-3 text-right space-x-1.5">
+                                                        <button onclick="sendOverdueReminder('${r.id}', '${item.copyCode}', ${days})" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 font-semibold"><i class="fa-solid fa-bell mr-1"></i>Nhắc hạn</button>
+                                                        <button onclick="selectReturnLoan('${loan.id}'); STATE.webTab='return'; render();" class="px-2.5 py-1 rounded-lg bg-vinh-700 hover:bg-vinh-800 text-white font-semibold">Thu hồi</button>
+                                                    </td>
+                                                </tr>
+                                            `;
+                                        }).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        ` : `
+                            <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-x-auto">
+                                <table class="w-full text-left text-xs">
+                                    <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                                        <tr>
+                                            <th class="px-4 py-3">Mã phạt</th>
+                                            <th class="px-4 py-3">Độc giả</th>
+                                            <th class="px-4 py-3">Bản sách</th>
+                                            <th class="px-4 py-3">Lý do</th>
+                                            <th class="px-4 py-3">Số tiền</th>
+                                            <th class="px-4 py-3">Trạng thái</th>
+                                            <th class="px-4 py-3 text-right">Thao tác</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100">
+                                        ${DB.fines.map(f => `
+                                            <tr>
+                                                <td class="px-4 py-3 font-mono font-bold">${f.id}</td>
+                                                <td class="px-4 py-3 font-semibold">${getReaderById(f.readerId).name}</td>
+                                                <td class="px-4 py-3 font-mono">${f.copyCode}</td>
+                                                <td class="px-4 py-3">${f.reason}</td>
+                                                <td class="px-4 py-3 font-bold text-red-600">${formatVND(f.amount)}</td>
+                                                <td class="px-4 py-3">${renderStatusBadge(f.status)}</td>
+                                                <td class="px-4 py-3 text-right">
+                                                    ${f.status === 'ChuaDong' ? `<button onclick="markFinePaid('${f.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Xác nhận đã thu</button>` : '<span class="text-slate-400">Hoàn tất</span>'}
+                                                </td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        `}
+                    </div>
+                `;
+            }
+
+            // --- W-07a: QUẢN LÝ ĐỘC GIẢ & THẺ (UC-10) ---
+            else if (STATE.webTab === 'readers') {
+                contentHTML = `
+                    <div class="space-y-5 fade-in">
+                        <div>
+                            <h1 class="text-xl font-extrabold text-slate-900">Quản lý Độc giả & Thẻ thư viện (UC-10)</h1>
+                            <p class="text-xs text-slate-500">Quản lý danh sách sinh viên/giảng viên, hạn mức đang mượn và khóa/mở khóa thẻ vi phạm.</p>
+                        </div>
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                                    <tr>
+                                        <th class="px-4 py-3">Mã thẻ</th>
+                                        <th class="px-4 py-3">Họ và tên</th>
+                                        <th class="px-4 py-3">MSV / Đơn vị</th>
+                                        <th class="px-4 py-3">Đang mượn</th>
+                                        <th class="px-4 py-3">Trạng thái thẻ</th>
+                                        <th class="px-4 py-3 text-right">Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    ${DB.readers.map(r => `
+                                        <tr>
+                                            <td class="px-4 py-3 font-mono font-bold text-vinh-700">${r.cardCode}</td>
+                                            <td class="px-4 py-3 font-bold text-slate-900">${r.name}</td>
+                                            <td class="px-4 py-3 text-slate-600">${r.msv} • ${r.unit}</td>
+                                            <td class="px-4 py-3 font-semibold">${getActiveBorrowedItemsByReader(r.id).length} / ${DB.config.SO_SACH_TOI_DA} cuốn</td>
+                                            <td class="px-4 py-3">${renderStatusBadge(r.cardStatus)}</td>
+                                            <td class="px-4 py-3 text-right">
+                                                <button onclick="toggleReaderCardLock('${r.id}')" class="px-3 py-1 rounded-lg font-semibold ${r.cardStatus==='HoatDong' ? 'bg-red-50 text-red-600 hover:bg-red-100' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}">
+                                                    ${r.cardStatus==='HoatDong' ? 'Khóa thẻ' : 'Mở khóa thẻ'}
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // --- W-07b: CẤU HÌNH HỆ THỐNG (ADMIN - UC-12) ---
+            else if (STATE.webTab === 'settings') {
+                contentHTML = `
+                    <div class="space-y-5 fade-in max-w-2xl">
+                        <div>
+                            <h1 class="text-xl font-extrabold text-slate-900">Cấu hình Tham số Hệ thống (UC-12)</h1>
+                            <p class="text-xs text-slate-500">Ánh xạ trực tiếp bảng <code>tbl_CauHinhHeThong</code>. Thay đổi tại đây sẽ áp dụng ngay cho toàn bộ luồng mượn – trả – đặt trước.</p>
+                        </div>
+                        <form onsubmit="saveSystemConfig(event)" class="bg-white rounded-2xl p-6 border border-slate-200 shadow-2xs space-y-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1">Số sách mượn tối đa (cuốn)</label>
+                                    <input id="cfg-maxbooks" type="number" min="1" max="20" value="${DB.config.SO_SACH_TOI_DA}" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-vinh-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1">Thời hạn mượn mặc định (ngày)</label>
+                                    <input id="cfg-loandays" type="number" min="1" max="90" value="${DB.config.SO_NGAY_MUON}" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-vinh-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1">Tiền phạt quá hạn mỗi ngày (VNĐ)</label>
+                                    <input id="cfg-fine" type="number" min="0" step="1000" value="${DB.config.TIEN_PHAT_MOI_NGAY}" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-vinh-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1">Thời gian giữ chỗ đặt trước (giờ)</label>
+                                    <input id="cfg-holdhours" type="number" min="1" max="168" value="${DB.config.GIO_GIU_CHO}" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-vinh-500">
+                                </div>
+                            </div>
+                            <div class="pt-2 flex justify-end">
+                                <button type="submit" class="px-5 py-2.5 rounded-xl bg-vinh-700 hover:bg-vinh-800 text-white text-xs font-bold shadow-sm transition">
+                                    <i class="fa-solid fa-floppy-disk mr-1.5"></i>Lưu thay đổi cấu hình
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                `;
+            }
+
+            return `
+                <div class="max-w-7xl mx-auto px-4 py-5 flex flex-col md:flex-row gap-5">
+                    <!-- Sidebar -->
+                    <aside class="w-full md:w-64 shrink-0 bg-white rounded-2xl border border-slate-200 p-3 shadow-2xs h-fit">
+                        <div class="px-3 py-2.5 mb-2 rounded-xl bg-vinh-50 border border-vinh-100 flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-full bg-vinh-700 text-white flex items-center justify-center font-bold text-xs">
+                                ${isAdmin ? 'AD' : 'TT'}
+                            </div>
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold text-slate-900 truncate">${isAdmin ? 'Quản trị viên' : 'Thủ thư Minh Anh'}</div>
+                                <div class="text-[10px] text-vinh-700 font-semibold">${isAdmin ? 'Toàn quyền hệ thống' : 'Thư viện ĐH Vinh'}</div>
+                            </div>
+                        </div>
+                        <nav class="space-y-1">
+                            ${navItems.map(item => `
+                                <button onclick="STATE.webTab='${item.id}'; render();"
+                                    class="w-full px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between transition ${STATE.webTab===item.id ? 'bg-vinh-700 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'}">
+                                    <span class="flex items-center gap-2.5 truncate">
+                                        <i class="fa-solid ${item.icon} w-4 text-center"></i>
+                                        <span class="truncate">${item.label}</span>
+                                    </span>
+                                    ${item.badge ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold ${STATE.webTab===item.id ? 'bg-white text-vinh-700' : (item.badgeRed ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800')}">${item.badge}</span>` : ''}
+                                </button>
+                            `).join('')}
+                        </nav>
+                    </aside>
+
+                    <!-- Main Panel -->
+                    <section class="flex-1 min-w-0">
+                        ${contentHTML}
+                    </section>
+                </div>
+            `;
+        }
+
+        // =========================================================================
+        // 8. HÀM RENDER CHÍNH
+        // =========================================================================
+        function render() {
+            // Update top switcher buttons
+            ['reader', 'librarian', 'admin'].forEach(m => {
+                const btn = document.getElementById(`btn-mode-${m}`);
+                if (STATE.mode === m) {
+                    btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 bg-vinh-600 text-white shadow-sm';
+                } else {
+                    btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-slate-300 hover:text-white hover:bg-slate-700';
+                }
+            });
+
+            const root = document.getElementById('app-root');
+            if (STATE.mode === 'reader') {
+                root.innerHTML = renderReaderView();
+            } else {
+                root.innerHTML = renderWebView();
+            }
+        }
+
+        // Khởi chạy lần đầu
+        render();
+    </script>
+</body>
+</html>
