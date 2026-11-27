@@ -6,11 +6,17 @@
 <style>
 :root{--navy:#12354e;--blue:#195b89;--bg:#f2f6f9;--line:#cddce9;--muted:#48647a;--white:#fff}
 *{box-sizing:border-box}body{margin:0;background:#e6edf3;color:var(--navy);font:14px Arial,sans-serif}button,input,textarea{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #237cbd;outline-offset:2px}.app{width:min(100%,390px);min-height:100dvh;margin:auto;background:var(--bg);display:flex;flex-direction:column}.app.wide{width:min(100%,1060px)}header{min-height:59px;background:var(--navy);color:white;display:flex;align-items:center;gap:12px;padding:0 18px;font-size:16px;font-weight:700}header .symbol{background:none;border:0;color:white;padding:0;display:grid;place-items:center}header .end{margin-left:auto}main{padding:18px;flex:1;display:flex;flex-direction:column;gap:16px}h1,h2,p{margin:0}h1{font-size:23px;letter-spacing:-.35px}h2{font-size:16px}p{color:var(--muted);line-height:1.5}.card,.field input,.field textarea,.search{background:var(--white);border:1px solid var(--line);border-radius:12px}.card{padding:14px}.card.dark{padding:17px;background:var(--navy);color:white;border:0}.dark p{color:#d9eaf5}.dark strong{display:block;font-size:24px;margin:12px 0 8px}.eyebrow{font-size:11px;font-weight:700;letter-spacing:.05em;color:var(--blue)}.dark .eyebrow{color:#c8dfe8}.pill{display:inline-block;margin-top:9px;padding:5px 12px;border-radius:20px;background:#dff0e9;color:#175b48;font-size:11px;font-weight:700}.pill.amber{background:#f9ecda;color:#795019}.primary,.secondary{width:100%;min-height:46px;border-radius:9px;padding:10px 13px;font-weight:700}.primary{background:var(--blue);color:white;border:1px solid var(--blue)}.secondary{background:white;color:var(--blue);border:1px solid var(--line)}.actions{margin-top:auto;display:grid;gap:8px;padding-top:14px}.link{background:none;border:0;color:var(--blue);font-weight:700;padding:5px}.field{display:grid;gap:7px;font-size:13px;font-weight:700}.field input,.field textarea,.search{width:100%;padding:12px;color:var(--navy);font-weight:400}.field textarea{min-height:130px;resize:vertical}.list{display:grid;gap:10px}.rows{padding:0 13px}.row,.menu button{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:46px;padding:8px 0;border-bottom:1px solid var(--line)}.row:last-child,.menu button:last-child{border:0}.row span{color:var(--muted);font-size:13px}.row b{text-align:right}.menu button{width:100%;color:var(--navy);background:none;border:0;border-bottom:1px solid var(--line);font-weight:700;text-align:left}.book{display:flex;align-items:flex-start;gap:14px}.book p{font-size:12px;margin-top:7px}.cover{flex:none;width:57px;height:91px;border-radius:4px;padding:8px 6px;background:#235e79;color:white;box-shadow:inset 5px 0 #0003;display:flex;flex-direction:column;justify-content:space-between;font-size:10px;font-weight:bold;line-height:1.16}.cover small{font-size:6px;color:#d4eceb}.cover svg{color:#c2e8e2}.cover.large{width:85px;height:135px;padding:12px;font-size:13px}.cover.brown{background:#814a32}.cover.green{background:#425f59}.note{padding:12px 14px;background:#e5eff6;border-radius:10px;font-size:13px;line-height:1.5}.note.success{background:#dff0e9;color:#175b48}.tabs{display:flex;background:white;border:1px solid var(--line);border-radius:11px;padding:3px}.tabs button{flex:1;padding:9px 3px;border:0;background:white;color:var(--muted);border-radius:8px;font-size:12px}.tabs .active{background:var(--navy);color:white;font-weight:700}nav{display:flex;position:sticky;bottom:0;z-index:1;background:white;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}nav button{position:relative;flex:1;border:0;background:white;color:var(--muted);display:grid;justify-items:center;gap:4px;padding:11px 2px 10px;font-size:11px}nav .active{color:var(--blue);font-weight:700}nav .active:before{content:'';width:32px;height:3px;background:var(--blue);position:absolute;top:0;border-radius:3px}svg{width:20px;height:20px}.hero{padding:22px 0;color:var(--navy);font:700 29px Georgia,serif}.counter{padding:40px clamp(18px,6vw,56px);gap:23px}.counter h1{font-size:32px}.counter-grid,.facts{display:grid;gap:20px}.counter-grid{grid-template-columns:1fr 1.9fr}.facts{grid-template-columns:repeat(3,1fr);background:#e6f1fb;padding:14px;border-radius:10px}.facts span{display:block;color:var(--muted);margin-bottom:5px}.counter-footer{display:grid;grid-template-columns:1fr 260px;gap:22px;align-items:center}.center{text-align:center}.book-link{width:100%;text-align:left;color:inherit}.choices label{display:flex;justify-content:space-between;align-items:center;font-weight:700;cursor:pointer}.choices input{accent-color:var(--blue)}.mark{margin-top:9px}.spaced{margin-top:8px}@media(max-width:660px){.counter-grid,.counter-footer{grid-template-columns:1fr}.counter{padding:22px 18px}}
+
+@media(min-width:850px){body{background:#e7eff6}.app{width:min(100% - 72px,1120px);min-height:calc(100dvh - 64px);margin:32px auto;border-radius:18px;overflow:clip;box-shadow:0 14px 50px #16365319}.app header{padding:0 32px;min-height:68px}.app main{padding:28px 32px}.app main:not(.counter)>*{width:min(100%,720px);margin-inline:auto}.app .home-layout{display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:18px}.app main.home-layout>*{width:100%;margin:0}.home-layout>.intro,.home-layout>.search,.home-layout>h2{grid-column:1/-1}.home-layout>.dark{grid-column:1/-1}.app nav{padding-inline:24px}.app nav button{min-height:62px}.app.wide{width:min(100% - 72px,1060px)}}
 </style>
 <div id="app" class="app"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./config.js"></script>
 <script>
 'use strict'
 const app=document.getElementById('app')
+const catalogClient=window.openSmartLibAuth?.()
+let onlineCatalog=null, catalogFailed=false
 const icons={book:'M3 5c4-1 6 0 9 2v13c-3-2-5-3-9-2z M21 5c-4-1-6 0-9 2v13c3-2 5-3 9-2z',home:'M3 10l9-7 9 7 M5 9v11h5v-6h4v6h5V9',search:'M15 15l5 5 M16 10a6 6 0 1 1-12 0 6 6 0 0 1 12 0',user:'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 21a8 8 0 0 1 16 0',back:'M20 12H4m7-7-7 7 7 7',bell:'M6 9a6 6 0 1 1 12 0v5l2 3H4l2-3z M10 21h4',database:'M3 6a9 3 0 1 0 18 0 9 3 0 1 0-18 0 M3 6v12a9 3 0 0 0 18 0V6 M3 12a9 3 0 0 0 18 0'}
 const icon=name=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[name]}"/></svg>`
 const books=[
@@ -27,25 +33,30 @@ const pill=(label,amber=false)=>`<span class="pill${amber?' amber':''}">${label}
 const rows=(...pairs)=>`<div class="card rows">${pairs.map(([l,v])=>`<div class="row"><span>${l}</span><b>${v}</b></div>`).join('')}</div>`
 const field=(label,name,placeholder='',type='text',value='')=>`<label class="field">${label}<input required name="${name}" type="${type}" placeholder="${placeholder}" value="${esc(value)}"></label>`
 const note=(s,success=false)=>`<div class="note${success?' success':''}" role="status">${s}</div>`
-const cover=(b,large=false)=>`<div class="cover ${b.tone}${large?' large':''}"><small>GIÁO TRÌNH</small><span>${b.cover}</span>${icon('database')}</div>`
-const bookBody=(b,extra='',large=false)=>`${cover(b,large)}<div><h2>${b.title}</h2><p>${b.unit}</p>${extra}</div>`
+const cover=(b,large=false)=>`<div class="cover ${b.tone}${large?' large':''}"><small>GIÁO TRÌNH</small><span>${esc(b.cover)}</span>${icon('database')}</div>`
+const bookBody=(b,extra='',large=false)=>`${cover(b,large)}<div><h2>${esc(b.title)}</h2><p>${esc(b.unit)}</p>${extra}</div>`
 const bookCard=(b,extra='',large=false)=>`<div class="card book">${bookBody(b,extra,large)}</div>`
-const bookLink=(b,i)=>`<button class="card book book-link" data-go="book-${i}">${bookBody(b,`<p>${b.place}</p>`)}</button>`
+const bookLink=(b,i)=>`<button class="card book book-link" data-go="book-${i}">${bookBody(b,`<p>${esc(b.place)}</p>`)}</button>`
+function catalogList(query='',limit=Infinity){
+ const list=onlineCatalog??(catalogFailed?books:[])
+ return list.map((book,i)=>[book,i]).filter(([b])=>[b.title,b.unit,b.place].join(' ').toLocaleLowerCase('vi').includes(query)).slice(0,limit).map(([b,i])=>bookLink(b,i)).join('')||note(!onlineCatalog&&!catalogFailed?'Đang tải danh mục sách…':'Không tìm thấy sách phù hợp.')
+}
 const card=()=>`<div class="card dark"><div class="eyebrow">THẺ THƯ VIỆN</div><strong>${esc(state.name)}</strong><p>DG001 · Sinh viên</p>${pill(state.card==='issued'?'Còn hiệu lực':state.card==='pending'?'Chờ xét duyệt':'Chưa có thẻ',state.card!=='issued')}</div>`
 const form=(id,fields,label)=>`<form data-form="${id}" style="display:flex;flex:1;flex-direction:column;gap:16px">${fields}${actions(submit(label))}</form>`
 const menu=items=>`<div class="card menu">${items.map(([l,a])=>button(`<span>${l}</span><span aria-hidden="true">›</span>`,a,'')).join('')}</div>`
 const search=()=>'<input class="search" aria-label="Tìm sách" id="search" placeholder="Tìm theo tên sách, tác giả...">'
 const nav=(selected)=>`<nav aria-label="Điều hướng độc giả">${[['home','Trang chủ','home'],['search','Tra cứu','search'],['mine','Sách của tôi','book'],['account','Tài khoản','user']].map(([v,label,i])=>`<button class="${v===selected?'active':''}" data-go="${v}">${icon(i)}${label}</button>`).join('')}</nav>`
 function render(){
- const v=state.view,b=books[state.book]
+ const v=state.view,b=state.selectedBook??books[state.book]
+ const soldOut=b.stock.startsWith('0 /')
  let title='Thư viện thông minh',back='',active='',content=''
  switch(v){
  case 'home':
- active='home';content=`<div><h1>Chào ${esc(state.name.split(' ')[0])},</h1><p>Hôm nay bạn muốn tìm cuốn sách nào?</p></div>${search()}${card()}<h2>Sách của tôi</h2>${button(state.returning?'Đang chờ nhận trả':'1 cuốn đang mượn','mine','secondary')}<h2>Gợi ý cho bạn</h2>${bookLink(books[0],0)}`;break
+ active='home';content=`<div class="intro"><h1>Chào ${esc(state.name.split(' ')[0])},</h1><p>Hôm nay bạn muốn tìm cuốn sách nào?</p></div>${search()}${card()}<h2>Sách của tôi</h2>${button(state.returning?'Đang chờ nhận trả':'1 cuốn đang mượn','mine','secondary')}<h2>Gợi ý cho bạn</h2>${catalogList('',1)}`;break
  case 'search':
- active='search';content=`<h1>Tra cứu sách</h1>${search()}<div id="results" class="list">${books.map(bookLink).join('')}</div>`;break
+ active='search';content=`<h1>Tra cứu sách</h1>${search()}<div id="results" class="list">${catalogList()}</div>`;break
  case 'detail':
- title='Chi tiết sách';back='search';active='search';content=`${bookCard(b,pill(state.book===1?'Đang được mượn':'Có thể mượn',state.book===1),true)}<h2>Tình trạng tại thư viện</h2>${rows(['Vị trí',b.place],['Số bản còn lại',b.stock])}${state.book===1?note('Tất cả các bản đang được mượn. Bạn có thể đăng ký vào hàng chờ.'):'<h2>Giới thiệu sách</h2><p>Giáo trình trình bày kiến thức nền tảng qua các bài tập thực hành.</p>'}${actions(button(state.book===1?'Đặt trước sách':'Yêu cầu mượn',state.book===1?'reserve-now':'borrow'))}`;break
+ title='Chi tiết sách';back='search';active='search';content=`${bookCard(b,pill(soldOut?'Đang được mượn':'Có thể mượn',soldOut),true)}<h2>Tình trạng tại thư viện</h2>${rows(['Vị trí',esc(b.place)],['Số bản còn lại',b.stock])}${soldOut?note('Tất cả các bản đang được mượn. Bạn có thể đăng ký vào hàng chờ.'):'<h2>Giới thiệu sách</h2><p>Giáo trình trình bày kiến thức nền tảng qua các bài tập thực hành.</p>'}${actions(button(soldOut?'Đặt trước sách':'Yêu cầu mượn',soldOut?'reserve-now':'borrow'))}`;break
  case 'borrow':
  title='Yêu cầu mượn';back='detail';active='search';content=`<h1>Xác nhận yêu cầu mượn</h1>${bookCard(b,pill('Có thể mượn'))}${rows(['Thẻ độc giả','DG001 · Còn hiệu lực'],['Điểm nhận','Quầy lưu thông · Tầng 1'],['Số lượng','1 cuốn'])}${note('Mang thẻ đến quầy nhận sách sau khi yêu cầu được thư viện tiếp nhận.')}${actions(button('Xác nhận yêu cầu','borrow-send'))}`;break
  case 'borrow-sent':
@@ -55,9 +66,9 @@ function render(){
  case 'mine':{
  active='mine';const tabs=[['loan','Đang mượn'],['reserve','Đặt trước'],['history','Lịch sử']]
  content=`<h1>Sách của tôi</h1><div class="tabs">${tabs.map(([k,l])=>button(l,'tab-'+k,k===state.tab?'active':'')).join('')}</div>`
- if(state.tab==='reserve') content+=`<h2>Sách đã đặt trước</h2>${state.reserve==='none'?note('Bạn chưa có sách đặt trước.'):`${bookCard(books[1],pill(state.reserve==='ready'?'Sẵn sàng nhận':'Đang chờ',state.reserve!=='ready'))}${state.reserve==='ready'?rows(['Nơi nhận','Quầy lưu thông · Tầng 1'],['Nhận chậm nhất','27/11/2026']):''}${actions(button('Hủy đặt trước','reserve-cancel','secondary'))}`}`
+ if(state.tab==='reserve') content+=`<h2>Sách đã đặt trước</h2>${state.reserve==='none'?note('Bạn chưa có sách đặt trước.'):`${bookCard(state.reservedBook??books[1],pill(state.reserve==='ready'?'Sẵn sàng nhận':'Đang chờ',state.reserve!=='ready'))}${state.reserve==='ready'?rows(['Nơi nhận','Quầy lưu thông · Tầng 1'],['Nhận chậm nhất','27/11/2026']):''}${actions(button('Hủy đặt trước','reserve-cancel','secondary'))}`}`
  else if(state.tab==='history')content+=`<h2>Lịch sử mượn trả</h2>${bookCard(books[0],pill('Đã trả'))}${rows(['Ngày mượn','05/10/2026'],['Ngày trả thực tế','20/10/2026'],['Mã phiếu mượn','PM-0895'])}`
- else content+=`<h2>Sách đang mượn</h2>${bookCard(books[2],pill(state.returning?'Chờ xác nhận trả':'Sắp đến hạn',true))}${rows(['Ngày mượn','14/11/2026'],['Hạn trả',state.due],['Mã phiếu mượn','PM-1024'])}${button('Gia hạn','renew')}${button('Yêu cầu trả','return','secondary')}${state.borrow==='approved'?bookCard(books[state.loanBook],pill('Đang mượn')):''}`
+ else content+=`<h2>Sách đang mượn</h2>${bookCard(books[2],pill(state.returning?'Chờ xác nhận trả':'Sắp đến hạn',true))}${rows(['Ngày mượn','14/11/2026'],['Hạn trả',state.due],['Mã phiếu mượn','PM-1024'])}${button('Gia hạn','renew')}${button('Yêu cầu trả','return','secondary')}${state.borrow==='approved'?bookCard(state.loanBook,pill('Đang mượn')):''}`
  break}
  case 'renew':
  title='Gia hạn sách';back='mine';active='mine';content=`<h1>Kiểm tra hạn trả mới</h1>${bookCard(books[2],pill(state.renewed?'Đã gia hạn':'Đủ điều kiện'))}${rows(['Hạn trả hiện tại',state.due],['Hạn trả đề xuất','05/12/2026'],['Số lần đã gia hạn',state.renewed?'1 lần':'0 lần'])}${note('Hạn trả mới có hiệu lực khi thư viện xử lý yêu cầu thành công.')}${actions(state.renewed?button('Về sách của tôi','mine','secondary'):button('Xác nhận gia hạn','renew-send'))}`;break
@@ -97,16 +108,16 @@ function render(){
  title='Khôi phục tài khoản';back='login';content=`<h1>Đặt lại mật khẩu</h1><p>Chọn mật khẩu mới cho tài khoản thư viện.</p>${form('reset',field('Mật khẩu mới','pass','Nhập mật khẩu mới','password')+field('Xác nhận mật khẩu','confirm','Nhập lại mật khẩu','password'),'Lưu mật khẩu mới')}`;break
  }
  app.classList.toggle('wide',v==='counter')
- app.innerHTML=`<header>${back?button(icon('back'),back,'symbol'):icon('book')}${title}${v==='home'?'<span class="end">'+button(icon('bell'),'notifications','symbol')+'</span>':''}${v==='counter'?'<span class="end">Quầy lưu thông / Thủ thư</span>':''}</header><main class="${v==='counter'?'counter':''}">${content}</main>${active?nav(active):''}`
+ app.innerHTML=`<header>${back?button(icon('back'),back,'symbol'):icon('book')}${title}${v==='home'?'<span class="end">'+button(icon('bell'),'notifications','symbol')+'</span>':''}${v==='counter'?'<span class="end">Quầy lưu thông / Thủ thư</span>':''}</header><main class="${v==='counter'?'counter':v==='home'?'home-layout':''}">${content}</main>${active?nav(active):''}`
 }
 function go(action){
- if(action.startsWith('book-')){state.book=Number(action.slice(5));state.view='detail'}
+ if(action.startsWith('book-')){state.book=Number(action.slice(5));state.selectedBook=(onlineCatalog??books)[state.book];if(!state.selectedBook)return;state.view='detail'}
  else if(action.startsWith('tab-')){state.tab=action.slice(4);state.view='mine'}
  else switch(action){
- case 'reserve-now':state.reserve='waiting';return go('tab-reserve')
+ case 'reserve-now':state.reserve='waiting';state.reservedBook=state.selectedBook;return go('tab-reserve')
  case 'reserve-cancel':state.reserve='none';return go('tab-reserve')
- case 'borrow-send':state.borrow='requested';state.loanBook=state.book;state.view='borrow-sent';break
- case 'counter':state.book=state.loanBook??0;state.view='counter';break
+ case 'borrow-send':state.borrow='requested';state.loanBook=state.selectedBook??books[0];state.view='borrow-sent';break
+ case 'counter':state.selectedBook=state.loanBook??books[0];state.view='counter';break
  case 'approve':state.borrow='approved';break
  case 'renew-send':state.due='05/12/2026';state.renewed=true;return go('tab-loan')
  case 'return-send':state.returning=true;return go('tab-loan')
@@ -120,7 +131,7 @@ app.addEventListener('focusin',e=>{if(e.target.id==='search'&&state.view==='home
 app.addEventListener('input',e=>{
  if(e.target.id!=='search')return
  const query=e.target.value.trim().toLocaleLowerCase('vi')
- document.getElementById('results').innerHTML=books.map((b,i)=>[b,i]).filter(([b])=>`${b.title} ${b.unit}`.toLocaleLowerCase('vi').includes(query)).map(([b,i])=>bookLink(b,i)).join('')||note('Không tìm thấy sách phù hợp.')
+ document.getElementById('results').innerHTML=catalogList(query)
 })
 app.addEventListener('submit',e=>{
  e.preventDefault()
@@ -151,6 +162,17 @@ app.addEventListener('submit',e=>{
  case 'login':go('home');break
  }
 })
+async function loadPublicCatalog(){
+ try{
+  if(!catalogClient)throw new Error('Missing catalog connection')
+  const {data,error}=await catalogClient.from('smartlib_books').select('title,author,shelf,total,available').eq('archived',false).order('id')
+  if(error)throw error
+  onlineCatalog=data.map(book=>({title:book.title,cover:book.title,unit:book.author,place:book.shelf,stock:book.available+' / '+book.total+' bản',tone:''}))
+ }catch{catalogFailed=true}
+ if(state.view==='home')render()
+ if(state.view==='search')document.getElementById('results').innerHTML=catalogList(document.getElementById('search').value.trim().toLocaleLowerCase('vi'))
+}
 render()
+void loadPublicCatalog()
 </script>
 </html>
