@@ -15,7 +15,7 @@
 <script>
 'use strict'
 const app=document.getElementById('app')
-const auth=window.openSmartLibAuth?.()
+const auth=window.openSmartLibAuth?.({auth:{persistSession:false,storageKey:'smartlib-reader-session'}})
 const catalogClient=auth
 let account=null, recovery=false, signedInNotice=''
 const authViews=new Set(['login','register','forgot','reset'])
@@ -222,7 +222,7 @@ if(auth){
    return
   }
   if(event==='PASSWORD_RECOVERY'){recovery=true;state.view='reset';render();return}
-  if(event==='INITIAL_SESSION'&&account&&!recovery){state.view='home';render()}
+  if(event==='INITIAL_SESSION'&&!recovery)setAccount(null)
   if(event==='SIGNED_OUT'){recovery=false;state.view='login';render()}
  })
 }else signedInNotice='Ứng dụng chưa được cấu hình kết nối tài khoản.'
