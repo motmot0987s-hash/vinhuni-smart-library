@@ -57,7 +57,7 @@ function render(){
  let title='Thư viện thông minh',back='',active='',content=''
  switch(v){
  case 'home':
- active='home';content=`<div class="intro"><h1>Chào ${esc(state.name.split(' ')[0])},</h1><p>Hôm nay bạn muốn tìm cuốn sách nào?</p></div>${search()}${card()}<h2>Sách của tôi</h2>${button(state.returning?'Đang chờ nhận trả':'1 cuốn đang mượn','mine','secondary')}<h2>Gợi ý cho bạn</h2>${catalogList('',1)}`;break
+ active='home';content=`<div class="intro"><h1>Chào ${esc(state.name)},</h1><p>Hôm nay bạn muốn tìm cuốn sách nào?</p></div>${search()}${card()}<h2>Sách của tôi</h2>${button(state.returning?'Đang chờ nhận trả':'1 cuốn đang mượn','mine','secondary')}<h2>Gợi ý cho bạn</h2>${catalogList('',1)}`;break
  case 'search':
  active='search';content=`<h1>Tra cứu sách</h1>${search()}<div id="results" class="list">${catalogList()}</div>`;break
  case 'detail':
@@ -147,7 +147,7 @@ app.addEventListener('input',e=>{
 function setAccount(user){
  account=user
  if(user){
-  state.name=user.user_metadata?.full_name||user.email||'Độc giả'
+  state.name=user.user_metadata?.full_name?.trim()||'Độc giả'
   state.email=user.email
  }
 }
