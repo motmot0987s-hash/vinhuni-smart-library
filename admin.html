@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin · Thư viện thông minh</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f6f9;color:#12354e;font:16px Arial,sans-serif}header{padding:20px max(20px,calc((100% - 1040px)/2));background:#12354e;color:white;white-space:nowrap;font-weight:700}main{max-width:1080px;margin:auto;padding:28px 20px}section{border:1px solid #cddce9;border-radius:12px;background:white;padding:20px;margin-top:18px}form{max-width:370px;display:grid;gap:15px}label{display:grid;gap:6px}input,button{font:inherit;padding:10px;border-radius:8px;border:1px solid #cddce9}button{background:#195b89;color:white;cursor:pointer}button:disabled{opacity:.6}input{width:100%}.controls{display:flex;flex-wrap:wrap;gap:10px}.table{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}th,td{text-align:left;padding:13px;border-bottom:1px solid #cddce9}th{background:#f2f6f9}p{line-height:1.5}a{color:#195b89}[hidden]{display:none}
+</style>
+<header>Thư viện thông minh · Admin</header>
+<main>
+<h1>Tài khoản độc giả</h1>
+<p id="status" role="status"></p>
+<section id="gate">
+<form id="login">
+<label>Email quản trị<input name="email" type="email" autocomplete="username" required></label>
+<label>Mật khẩu<input name="password" type="password" autocomplete="current-password" required></label>
+<button>Đăng nhập quản trị</button>
+</form>
+</section>
+<section id="panel" hidden>
+<div class="controls"><button id="refresh">Làm mới danh sách</button><button id="logout">Đăng xuất</button></div>
+<p id="count"></p>
+<div class="table"><table><thead><tr><th>Họ tên</th><th>Email</th><th>Đăng ký lúc</th><th>Xác minh email</th></tr></thead><tbody id="readers"></tbody></table></div>
+</section>
+<p><a href="./indexnguyen.html">Về trang độc giả</a></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./config.js"></script>
+<script>
+const $=id=>document.getElementById(id)
+const auth=window.openSmartLibAuth()
+let request=0, busy=false
+function showGate(message=''){
+ ++request;$('gate').hidden=false;$('panel').hidden=true;$('readers').replaceChildren();$('status').textContent=message
+}
+async function showReaders(){
+ const current=++request
+ $('status').textContent='Đang tải danh sách…'
+ const {data,error}=await auth.rpc('smartlib_list_readers')
+ if(current!==request)return
+ if(error){
+  showGate(error.code==='42501'?'Tài khoản này không có quyền admin. Hãy đăng nhập bằng tài khoản được cấp quyền.':'Chưa tải được danh sách. Kiểm tra kết nối và cấu hình Supabase.')
+  return
+ }
+ const rows=data.map(reader=>{
+  const row=document.createElement('tr')
+  for(const value of [reader.full_name||'—',reader.email,new Date(reader.registered_at).toLocaleString('vi-VN'),reader.verified?'Đã xác minh':'Chờ xác minh']){
+   const cell=document.createElement('td');cell.textContent=value;row.append(cell)
+  }
+  return row
+ })
+ $('readers').replaceChildren(...rows)
+ $('count').textContent=data.length===1000?'Hiển thị 1.000 đăng ký mới nhất':data.length+' tài khoản độc giả'
+ $('gate').hidden=true;$('panel').hidden=false;$('status').textContent=''
+}
+$('login').onsubmit=async event=>{
+ event.preventDefault()
+ if(!auth||busy)return
+ busy=true
+ const form=event.currentTarget,data=new FormData(form),button=form.querySelector('button')
+ button.disabled=true
+ try{
+  const {error}=await auth.auth.signInWithPassword({email:data.get('email').trim(),password:data.get('password')})
+  if(error)showGate('Không đăng nhập được. Hãy kiểm tra email, mật khẩu và xác minh tài khoản.')
+  else {form.reset();await showReaders()}
+ }catch{showGate('Không kết nối được Supabase.')}
+ finally{busy=false;button.disabled=false}
+}
+$('refresh').onclick=()=>showReaders().catch(()=>showGate('Không kết nối được Supabase.'))
+$('logout').onclick=async()=>{
+ try{
+  const {error}=await auth.auth.signOut()
+  if(error){$('status').textContent='Chưa đăng xuất được. Vui lòng thử lại.';return}
+  showGate()
+ }catch{$('status').textContent='Chưa đăng xuất được. Vui lòng thử lại.'}
+}
+if(auth){
+ auth.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')showGate()})
+ auth.auth.getSession().then(({data})=>{if(data.session&&!busy)return showReaders()}).catch(()=>showGate('Không kết nối được Supabase.'))
+}else showGate('Ứng dụng chưa kết nối Supabase.')
+</script>
+</html>
