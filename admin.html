@@ -53,7 +53,7 @@ dialog{width:min(520px,calc(100% - 28px));border:1px solid var(--line);border-ra
 <div id="readers-view" role="tabpanel" aria-labelledby="tab-readers" hidden>
 <div class="heading"><h2>Tài khoản độc giả</h2><button id="refresh">Làm mới danh sách</button></div>
 <p id="count"></p>
-<div class="table"><table><thead><tr><th>Họ tên</th><th>Email</th><th>Đăng ký lúc</th><th>Xác minh email</th></tr></thead><tbody id="readers"></tbody></table></div>
+<div class="table"><table><thead><tr><th>Họ tên</th><th>Email</th><th>Mã sinh viên</th><th>Khóa</th><th>Đăng ký lúc</th></tr></thead><tbody id="readers"></tbody></table></div>
 </div>
 </div>
 </div>
@@ -82,7 +82,7 @@ function showGate(message=''){
 async function showReaders(){
  const current=++request
  $('status').textContent='Đang tải danh sách…'
- const {data,error}=await auth.rpc('smartlib_list_readers')
+ const {data,error}=await auth.rpc('smartlib_list_reader_cards')
  if(current!==request)return
  if(error){
   showGate(error.code==='42501'?'Tài khoản này không có quyền admin. Hãy đăng nhập bằng tài khoản được cấp quyền.':'Chưa tải được danh sách. Kiểm tra kết nối và cấu hình Supabase.')
@@ -90,7 +90,7 @@ async function showReaders(){
  }
  const rows=data.map(reader=>{
   const row=document.createElement('tr')
-  for(const value of [reader.full_name||'—',reader.email,new Date(reader.registered_at).toLocaleString('vi-VN'),reader.verified?'Đã xác minh':'Chờ xác minh']){
+  for(const value of [reader.full_name||'—',reader.email,reader.student_id||'—',reader.cohort||'—',new Date(reader.registered_at).toLocaleString('vi-VN')]){
    const cell=document.createElement('td');cell.textContent=value;row.append(cell)
   }
   return row
