@@ -51,9 +51,9 @@ dialog{width:min(520px,calc(100% - 28px));border:1px solid var(--line);border-ra
 <div class="table"><table><thead><tr><th>Tên sách</th><th>Tác giả / Đơn vị</th><th>Vị trí</th><th>Có sẵn / Tổng</th><th>Thao tác</th></tr></thead><tbody id="books"></tbody></table></div>
 </div>
 <div id="readers-view" role="tabpanel" aria-labelledby="tab-readers" hidden>
-<div class="heading"><h2>Tài khoản độc giả</h2><button id="refresh">Làm mới danh sách</button></div>
+<div class="heading"><h2>Tài khoản độc giả</h2><div class="controls"><button id="add-reader">+ Thêm độc giả</button><button class="secondary" id="refresh">Làm mới danh sách</button></div></div>
 <p id="count"></p>
-<div class="table"><table><thead><tr><th>Họ tên</th><th>Email</th><th>Mã sinh viên</th><th>Khóa</th><th>Đăng ký lúc</th></tr></thead><tbody id="readers"></tbody></table></div>
+<div class="table"><table><thead><tr><th>Họ tên</th><th>Email</th><th>Mã sinh viên</th><th>Khóa</th><th>Đăng ký lúc</th><th>Thao tác</th></tr></thead><tbody id="readers"></tbody></table></div>
 </div>
 </div>
 </div>
@@ -69,6 +69,19 @@ dialog{width:min(520px,calc(100% - 28px));border:1px solid var(--line);border-ra
 <div class="controls"><button type="submit">Lưu sách</button><button class="secondary" type="button" id="cancel-book">Hủy</button></div>
 </form>
 </dialog>
+<dialog id="reader-dialog" aria-labelledby="reader-title">
+<form id="reader-form">
+<h2 id="reader-title">Thêm độc giả</h2>
+<label>Họ và tên<input name="name" maxlength="120" required></label>
+<label>Gmail<input name="email" type="email" required></label>
+<label>Mã sinh viên<input name="student_id" inputmode="numeric" pattern="[0-9]{15}" required></label>
+<label>Khóa<input name="cohort" inputmode="numeric" pattern="[1-9][0-9]{0,2}" required></label>
+<label>Mật khẩu ban đầu<input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
+<p>Ít nhất 8 ký tự, có chữ hoa và ký tự đặc biệt.</p>
+<p id="reader-error" role="alert"></p>
+<div class="controls"><button type="submit">Tạo tài khoản</button><button type="button" class="secondary" id="cancel-reader">Hủy</button></div>
+</form>
+</dialog>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./config.js"></script>
@@ -77,7 +90,7 @@ const $=id=>document.getElementById(id)
 const auth=window.openSmartLibAuth()
 let request=0, busy=false, catalog=[], editing=null, writing=false
 function showGate(message=''){
- ++request;catalog=[];$('books').replaceChildren();$('book-dialog').close();$('gate').hidden=false;$('panel').hidden=true;$('readers').replaceChildren();$('status').textContent=message
+ ++request;$('reader-dialog').close();catalog=[];$('books').replaceChildren();$('book-dialog').close();$('gate').hidden=false;$('panel').hidden=true;$('readers').replaceChildren();$('status').textContent=message
 }
 async function showReaders(){
  const current=++request
@@ -93,6 +106,9 @@ async function showReaders(){
   for(const value of [reader.full_name||'—',reader.email,reader.student_id||'—',reader.cohort||'—',new Date(reader.registered_at).toLocaleString('vi-VN')]){
    const cell=document.createElement('td');cell.textContent=value;row.append(cell)
   }
+  const actions=document.createElement('td')
+  actions.append(bookAction('Xóa tài khoản',()=>removeReader(reader),'danger'))
+  row.append(actions)
   return row
  })
  $('readers').replaceChildren(...rows)
@@ -217,6 +233,49 @@ async function openDashboard(){
 }
 $('tab-books').onclick=()=>{selectTab('books');void loadCatalog()}
 $('tab-readers').onclick=()=>{selectTab('readers');void showReaders().catch(()=>showGate('Không kết nối được Supabase.'))}
+let readerMutation=false
+async function changeReader(payload){
+ const {data,error}=await auth.functions.invoke('smartlib-reader-admin',{body:payload})
+ if(!error)return data.message
+ let message='Không thực hiện được thao tác quản trị.'
+ if(error.context instanceof Response){
+  const response=await error.context.json().catch(()=>null)
+  if(typeof response?.message==='string')message=response.message
+ }
+ throw new Error(message)
+}
+$('add-reader').onclick=()=>{
+ $('reader-form').reset()
+ $('reader-error').textContent=''
+ $('reader-dialog').showModal()
+}
+$('cancel-reader').onclick=()=>$('reader-dialog').close()
+$('reader-form').onsubmit=async event=>{
+ event.preventDefault()
+ if(readerMutation)return
+ readerMutation=true
+ const form=event.currentTarget,button=form.querySelector('[type=submit]')
+ button.disabled=true
+ $('reader-error').textContent=''
+ try{
+  const message=await changeReader({action:'create',...Object.fromEntries(new FormData(form))})
+  form.reset()
+  $('reader-dialog').close()
+  await showReaders()
+  $('status').textContent=message
+ }catch(error){$('reader-error').textContent=error.message}
+ finally{button.disabled=false;readerMutation=false}
+}
+async function removeReader(reader){
+ if(readerMutation||!confirm('Xóa vĩnh viễn tài khoản '+reader.email+'? Người này sẽ không thể đăng nhập bằng tài khoản đã xóa.'))return
+ readerMutation=true
+ try{
+  const message=await changeReader({action:'delete',email:reader.email})
+  await showReaders()
+  $('status').textContent=message
+ }catch(error){$('status').textContent=error.message}
+ finally{readerMutation=false}
+}
 if(auth){
  auth.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')showGate()})
  auth.auth.getSession().then(({data})=>{if(data.session&&!busy)return openDashboard()}).catch(()=>showGate('Không kết nối được Supabase.'))
