@@ -21,7 +21,7 @@ let account=null, recovery=false, signedInNotice=''
 const authViews=new Set(['login','register','forgot','reset'])
 const authMessage=()=>signedInNotice?note(esc(signedInNotice)):''
 const returnUrl=new URL(location.pathname,location.origin).href
-const emailConfirmed=new URLSearchParams(location.hash.slice(1)).get('type')==='signup'
+let emailConfirmed=new URLSearchParams(location.hash.slice(1)).get('type')==='signup'
 let onlineCatalog=null, catalogFailed=false
 const icons={book:'M3 5c4-1 6 0 9 2v13c-3-2-5-3-9-2z M21 5c-4-1-6 0-9 2v13c3-2 5-3 9-2z',home:'M3 10l9-7 9 7 M5 9v11h5v-6h4v6h5V9',search:'M15 15l5 5 M16 10a6 6 0 1 1-12 0 6 6 0 0 1 12 0',user:'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 21a8 8 0 0 1 16 0',back:'M20 12H4m7-7-7 7 7 7',bell:'M6 9a6 6 0 1 1 12 0v5l2 3H4l2-3z M10 21h4',database:'M3 6a9 3 0 1 0 18 0 9 3 0 1 0-18 0 M3 6v12a9 3 0 0 0 18 0V6 M3 12a9 3 0 0 0 18 0'}
 const icon=name=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[name]}"/></svg>`
@@ -215,7 +215,10 @@ if(auth){
    setAccount(null)
    state.view='login'
    showAuthMessage('Hãy đăng nhập bằng tài khoản vừa xác minh.')
-   if(event==='INITIAL_SESSION'&&session)setTimeout(()=>void auth.auth.signOut({scope:'local'}),0)
+   if(event==='INITIAL_SESSION'){
+    emailConfirmed=false
+    if(session)setTimeout(()=>void auth.auth.signOut({scope:'local'}),0)
+   }
    return
   }
   if(event==='PASSWORD_RECOVERY'){recovery=true;state.view='reset';render();return}
