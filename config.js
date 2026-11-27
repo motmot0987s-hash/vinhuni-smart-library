@@ -1,5 +1,5 @@
 // Chỉ dùng Publishable key (sb_publishable_...) của dự án Supabase.
-window.SMARTLIB = { url: '', publishableKey: '' };
+window.SMARTLIB = { url: 'https://kichvtuywffiikycnkiw.supabase.co', publishableKey: 'sb_publishable_Ggou6lN637xonjvTnJDfuA_p-_XMfQR' };
 window.openSmartLibAuth = () => {
   const { url, publishableKey } = window.SMARTLIB;
   if (!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(url) ||
