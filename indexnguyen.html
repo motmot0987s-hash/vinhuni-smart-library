@@ -105,7 +105,7 @@ function render(){
  case 'login':
  content=`<div class="hero">Cổng<br>thư viện</div><h1>Đăng nhập</h1><p>Sử dụng tài khoản thư viện của bạn.</p>${authMessage()}${form('login',field('Email','email','Nhập địa chỉ email','email')+field('Mật khẩu','pass','Nhập mật khẩu','password')+button('Quên mật khẩu?','forgot','link'),'Đăng nhập')}${button('Đăng ký độc giả','register','link')}`;break
  case 'register':
- back='login';content=`<h1>Đăng ký</h1><p>Dùng địa chỉ Gmail bạn có thể mở để xác minh. Mật khẩu cần tối thiểu 8 ký tự, có chữ hoa và ký tự đặc biệt như @ hoặc !.</p>${authMessage()}${form('register',field('Họ và tên','name','Nhập họ và tên')+field('Email','email','Nhập địa chỉ email','email')+field('Mật khẩu','pass','Nhập mật khẩu','password')+field('Xác nhận mật khẩu','confirm','Nhập lại mật khẩu','password'),'Tạo tài khoản')}${button('Đã có tài khoản? Đăng nhập','login','link')}`;break
+ back='login';content=`<h1>Đăng ký</h1><p>Dùng địa chỉ Gmail để tạo tài khoản. Mật khẩu cần tối thiểu 8 ký tự, có chữ hoa và ký tự đặc biệt như @ hoặc !.</p>${authMessage()}${form('register',field('Họ và tên','name','Nhập họ và tên')+field('Email','email','Nhập địa chỉ email','email')+field('Mật khẩu','pass','Nhập mật khẩu','password')+field('Xác nhận mật khẩu','confirm','Nhập lại mật khẩu','password'),'Tạo tài khoản')}${button('Đã có tài khoản? Đăng nhập','login','link')}`;break
  case 'forgot':
  title='Khôi phục tài khoản';back='login';content=`<h1>Quên mật khẩu?</h1><p>Nhập email đã đăng ký để nhận link đặt lại mật khẩu.</p>${authMessage()}${form('forgot',field('Email đăng ký','email','Nhập địa chỉ email','email'),'Tiếp tục')}`;break
  case 'reset':
