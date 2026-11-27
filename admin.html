@@ -5,33 +5,78 @@
 <title>Admin · Thư viện thông minh</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f2f6f9;color:#12354e;font:16px Arial,sans-serif}header{padding:20px max(20px,calc((100% - 1040px)/2));background:#12354e;color:white;white-space:nowrap;font-weight:700}main{max-width:1080px;margin:auto;padding:28px 20px}section{border:1px solid #cddce9;border-radius:12px;background:white;padding:20px;margin-top:18px}form{max-width:370px;display:grid;gap:15px}label{display:grid;gap:6px}input,button{font:inherit;padding:10px;border-radius:8px;border:1px solid #cddce9}button{background:#195b89;color:white;cursor:pointer}button:disabled{opacity:.6}input{width:100%}.controls{display:flex;flex-wrap:wrap;gap:10px}.table{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}th,td{text-align:left;padding:13px;border-bottom:1px solid #cddce9}th{background:#f2f6f9}p{line-height:1.5}a{color:#195b89}[hidden]{display:none}
+
+:root{--ink:#12354e;--muted:#50677a;--navy:#112e45;--line:#d6e3ec}
+body{background:#edf3f8}header{padding:19px clamp(20px,5vw,72px);letter-spacing:.02em}
+main{max-width:1320px;padding:32px clamp(16px,4vw,58px)}
+.login-shell{display:grid;grid-template-columns:1.1fr 1fr;gap:0;overflow:hidden;padding:0;max-width:960px;margin:46px auto}
+.login-copy{background:var(--navy);padding:52px 38px;color:#fff;display:flex;flex-direction:column;justify-content:center}
+.login-copy p{color:#d8e8f5}.login-copy h2{font-size:32px;margin:12px 0}
+#login{max-width:none;padding:40px;align-content:center}#login input{min-height:44px}
+.dashboard{padding:0;overflow:hidden;margin:0}.workspace{display:grid;grid-template-columns:210px minmax(0,1fr);min-height:490px}
+.side{padding:20px 12px;background:var(--navy);display:flex;flex-direction:column;gap:8px}
+.side button{background:transparent;text-align:left;border:0}.side button[aria-selected=true]{background:#245275}.side a{color:#d8e8f5;padding:12px 10px}
+.work{min-width:0;padding:24px}.heading,.tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.heading h1,.heading h2{margin:0}
+.tools{margin:16px 0}.tools input{max-width:290px}.chip{padding:5px 9px;border-radius:999px;background:#e6eef6;font-size:12px;color:#274f70}.secondary{color:var(--ink);background:#fff}.danger{color:#9b2f35;background:white}.book-actions{display:flex;gap:6px}.metrics{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}.metric{background:#eff5fa;padding:12px 16px;border-radius:8px}.metric b{display:block;font-size:23px}
+dialog{width:min(520px,calc(100% - 28px));border:1px solid var(--line);border-radius:15px;padding:22px;color:var(--ink)}dialog::backdrop{background:#102c4880}dialog form{max-width:none}dialog .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:700px){.login-shell,.workspace{grid-template-columns:1fr}.login-shell{margin:16px 0}.login-copy,#login,.work{padding:20px}.login-copy h2{font-size:25px}.side{flex-direction:row;flex-wrap:wrap}.side a{padding:8px}.side button{font-size:14px}}
 </style>
 <header>Thư viện thông minh · Admin</header>
 <main>
-<h1>Tài khoản độc giả</h1>
 <p id="status" role="status"></p>
-<section id="gate">
+<section class="login-shell" id="gate">
+<div class="login-copy"><small>THƯ VIỆN THÔNG MINH</small><h2>Quản trị thư viện</h2><p>Quản lý danh mục sách và theo dõi tài khoản độc giả trong cùng một nơi.</p></div>
 <form id="login">
+<h2>Đăng nhập quản trị</h2>
 <label>Email quản trị<input name="email" type="email" autocomplete="username" required></label>
 <label>Mật khẩu<input name="password" type="password" autocomplete="current-password" required></label>
-<button>Đăng nhập quản trị</button>
+<button>Đăng nhập</button>
+<a href="./indexnguyen.html">Về trang độc giả</a>
 </form>
 </section>
-<section id="panel" hidden>
-<div class="controls"><button id="refresh">Làm mới danh sách</button><button id="logout">Đăng xuất</button></div>
+<section id="panel" class="dashboard" hidden>
+<div class="workspace">
+<aside class="side" role="tablist" aria-label="Quản trị">
+<button id="tab-books" role="tab" aria-controls="books-view" aria-selected="true">Danh mục sách</button>
+<button id="tab-readers" role="tab" aria-controls="readers-view" aria-selected="false">Tài khoản độc giả</button>
+<a href="./indexnguyen.html">Trang độc giả ↗</a>
+<button id="logout">Đăng xuất</button>
+</aside>
+<div class="work">
+<div id="books-view" role="tabpanel" aria-labelledby="tab-books">
+<div class="heading"><h1>Danh mục sách</h1><button id="new-book">+ Thêm sách</button></div>
+<div class="metrics"><div class="metric">Đầu sách đang hiển thị<b id="book-count">0</b></div><div class="metric">Bản có thể mượn<b id="available-count">0</b></div></div>
+<div class="tools"><input id="book-search" type="search" placeholder="Tìm tên sách, tác giả hoặc kệ" aria-label="Tìm trong danh mục"><button class="secondary" id="reload-books">Làm mới danh mục</button></div>
+<div class="table"><table><thead><tr><th>Tên sách</th><th>Tác giả / Đơn vị</th><th>Vị trí</th><th>Có sẵn / Tổng</th><th>Thao tác</th></tr></thead><tbody id="books"></tbody></table></div>
+</div>
+<div id="readers-view" role="tabpanel" aria-labelledby="tab-readers" hidden>
+<div class="heading"><h2>Tài khoản độc giả</h2><button id="refresh">Làm mới danh sách</button></div>
 <p id="count"></p>
 <div class="table"><table><thead><tr><th>Họ tên</th><th>Email</th><th>Đăng ký lúc</th><th>Xác minh email</th></tr></thead><tbody id="readers"></tbody></table></div>
+</div>
+</div>
+</div>
 </section>
-<p><a href="./indexnguyen.html">Về trang độc giả</a></p>
+<dialog id="book-dialog" aria-labelledby="editor-title">
+<form id="book-form">
+<h2 id="editor-title">Thêm sách</h2>
+<label>Tên sách<input name="title" required maxlength="160"></label>
+<label>Tác giả / Đơn vị<input name="author" required maxlength="120"></label>
+<label>Vị trí kệ<input name="shelf" required maxlength="80"></label>
+<div class="pair"><label>Tổng số bản<input name="total" type="number" min="1" max="100000" step="1" required></label><label>Số bản có sẵn<input name="available" type="number" min="0" max="100000" step="1" required></label></div>
+<p id="book-error" role="alert"></p>
+<div class="controls"><button type="submit">Lưu sách</button><button class="secondary" type="button" id="cancel-book">Hủy</button></div>
+</form>
+</dialog>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./config.js"></script>
 <script>
 const $=id=>document.getElementById(id)
 const auth=window.openSmartLibAuth()
-let request=0, busy=false
+let request=0, busy=false, catalog=[], editing=null, writing=false
 function showGate(message=''){
- ++request;$('gate').hidden=false;$('panel').hidden=true;$('readers').replaceChildren();$('status').textContent=message
+ ++request;catalog=[];$('books').replaceChildren();$('book-dialog').close();$('gate').hidden=false;$('panel').hidden=true;$('readers').replaceChildren();$('status').textContent=message
 }
 async function showReaders(){
  const current=++request
@@ -51,7 +96,7 @@ async function showReaders(){
  })
  $('readers').replaceChildren(...rows)
  $('count').textContent=data.length===1000?'Hiển thị 1.000 đăng ký mới nhất':data.length+' tài khoản độc giả'
- $('gate').hidden=true;$('panel').hidden=false;$('status').textContent=''
+ $('gate').hidden=true;$('panel').hidden=false;$('status').textContent='';if(!$('books-view').hidden)await loadCatalog()
 }
 $('login').onsubmit=async event=>{
  event.preventDefault()
@@ -74,6 +119,99 @@ $('logout').onclick=async()=>{
   showGate()
  }catch{$('status').textContent='Chưa đăng xuất được. Vui lòng thử lại.'}
 }
+function bookAction(label,handler,style='secondary'){
+ const button=document.createElement('button')
+ button.className=style
+ button.textContent=label
+ button.onclick=handler
+ return button
+}
+function renderCatalog(){
+ const query=$('book-search').value.trim().toLocaleLowerCase('vi')
+ const active=catalog.filter(book=>!book.archived)
+ $('book-count').textContent=active.length
+ $('available-count').textContent=active.reduce((sum,book)=>sum+book.available,0)
+ const rows=catalog.filter(book=>[book.title,book.author,book.shelf].join(' ').toLocaleLowerCase('vi').includes(query)).map(book=>{
+  const row=document.createElement('tr')
+  for(const value of [book.title,book.author,book.shelf,book.available+' / '+book.total]){
+   const cell=document.createElement('td')
+   cell.textContent=value
+   row.append(cell)
+  }
+  const cell=document.createElement('td')
+  cell.className='book-actions'
+  cell.append(bookAction('Sửa',()=>openBook(book)),bookAction(book.archived?'Khôi phục':'Xóa khỏi danh mục',()=>toggleArchive(book),book.archived?'secondary':'danger'))
+  row.append(cell)
+  return row
+ })
+ if(!rows.length){
+  const row=document.createElement('tr'),cell=document.createElement('td')
+  cell.colSpan=5;cell.textContent='Không tìm thấy sách.'
+  row.append(cell);rows.push(row)
+ }
+ $('books').replaceChildren(...rows)
+}
+async function loadCatalog(){
+ const version=request
+ try{
+  const {data,error}=await auth.from('smartlib_books').select('id,title,author,shelf,total,available,archived').order('title')
+  if(version!==request)return
+  if(error)throw error
+  catalog=data
+  renderCatalog()
+ }catch{if(version===request)$('status').textContent='Chưa tải được danh mục sách.'}
+}
+function openBook(book){
+ const form=$('book-form')
+ form.reset()
+ editing=book?.id??null
+ $('editor-title').textContent=book?'Sửa thông tin sách':'Thêm sách'
+ $('book-error').textContent=''
+ if(book)for(const name of ['title','author','shelf','total','available'])form.elements[name].value=book[name]
+ $('book-dialog').showModal()
+}
+async function toggleArchive(book){
+ if(writing||(!book.archived&&!confirm('Ẩn sách này khỏi danh mục độc giả? Bạn có thể khôi phục sau.')))return
+ writing=true
+ try{
+  const {error}=await auth.from('smartlib_books').update({archived:!book.archived}).eq('id',book.id).select('id').single()
+  if(error)throw error
+  await loadCatalog()
+  $('status').textContent=book.archived?'Đã khôi phục sách.':'Đã ẩn sách khỏi danh mục.'
+ }catch{$('status').textContent='Chưa cập nhật được sách.'}
+ finally{writing=false}
+}
+$('book-form').onsubmit=async event=>{
+ event.preventDefault()
+ if(writing)return
+ const form=event.currentTarget, data=new FormData(form)
+ const book={title:data.get('title').trim(),author:data.get('author').trim(),shelf:data.get('shelf').trim(),total:Number(data.get('total')),available:Number(data.get('available'))}
+ if(!book.title||!book.author||!book.shelf||book.available>book.total){$('book-error').textContent='Điền đủ thông tin và bảo đảm số bản có sẵn không vượt tổng số bản.';return}
+ const button=form.querySelector('[type=submit]')
+ writing=true;button.disabled=true
+ try{
+  const table=auth.from('smartlib_books')
+  const query=editing===null?table.insert(book):table.update(book).eq('id',editing)
+  const {error}=await query.select('id').single()
+  if(error)throw error
+  $('book-dialog').close()
+  await loadCatalog()
+  $('status').textContent='Đã lưu sách.'
+ }catch{$('book-error').textContent='Chưa lưu được sách. Hãy thử lại.'}
+ finally{writing=false;button.disabled=false}
+}
+$('new-book').onclick=()=>openBook()
+$('cancel-book').onclick=()=>$('book-dialog').close()
+$('book-search').oninput=renderCatalog
+$('reload-books').onclick=loadCatalog
+function selectTab(tab){
+ for(const name of ['books','readers']){
+  $('tab-'+name).setAttribute('aria-selected',String(name===tab))
+  $(name+'-view').hidden=name!==tab
+ }
+}
+$('tab-books').onclick=()=>{selectTab('books');void loadCatalog()}
+$('tab-readers').onclick=()=>{selectTab('readers');void showReaders().catch(()=>showGate('Không kết nối được Supabase.'))}
 if(auth){
  auth.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')showGate()})
  auth.auth.getSession().then(({data})=>{if(data.session&&!busy)return showReaders()}).catch(()=>showGate('Không kết nối được Supabase.'))
