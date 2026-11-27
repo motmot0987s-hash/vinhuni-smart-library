@@ -29,7 +29,7 @@ const books=[
 {title:'Cấu trúc dữ liệu và giải thuật',cover:'Cấu trúc dữ liệu',unit:'Bộ môn Khoa học máy tính',place:'Tầng 2 · Kệ B1',stock:'0 / 4 bản',tone:'brown'},
 {title:'Hệ quản trị cơ sở dữ liệu',cover:'Hệ quản trị cơ sở dữ liệu',unit:'Bộ môn Công nghệ phần mềm',place:'Tầng 2 · Kệ A3',stock:'2 / 4 bản',tone:'green'}
 ]
-const state={view:'register',tab:'loan',book:0,name:'',email:'',card:'none',borrow:'',reserve:'ready',due:'28/11/2026',renewed:false,returning:false,paid:false,method:'Tiền mặt tại quầy'}
+const state={view:'login',tab:'loan',book:0,name:'',email:'',card:'none',borrow:'',reserve:'ready',due:'28/11/2026',renewed:false,returning:false,paid:false,method:'Tiền mặt tại quầy'}
 const esc=value=>String(value).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))
 const button=(label,action,cls='primary')=>`<button type="button" class="${cls}" data-go="${action}">${label}</button>`
 const submit=label=>`<button class="primary" type="submit">${label}</button>`
@@ -208,7 +208,7 @@ if(auth){
   setAccount(session?.user??null)
   if(event==='PASSWORD_RECOVERY'){recovery=true;state.view='reset';render();return}
   if(event==='INITIAL_SESSION'&&account&&!recovery){state.view='home';render()}
-  if(event==='SIGNED_OUT'){recovery=false;state.view='register';render()}
+  if(event==='SIGNED_OUT'){recovery=false;state.view='login';render()}
  })
 }else signedInNotice='Ứng dụng chưa được cấu hình kết nối tài khoản.'
 async function loadPublicCatalog(){
