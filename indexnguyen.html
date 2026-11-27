@@ -183,8 +183,8 @@ app.addEventListener('submit',async e=>{
   let result
   const studentId=String(data.get('student_id')??'').trim()
   const cohort=String(data.get('cohort')??'').trim().replace(/^(?:khóa|khoá|k)\s*/i,'')
-  if((kind==='register'||kind==='profile')&&(!/^\d{12}$/.test(studentId)||!/^\d{1,3}$/.test(cohort)||Number(cohort)<1)){
-   const message='Nhập mã sinh viên gồm 12 chữ số và khóa bằng số, ví dụ 65.'
+  if((kind==='register'||kind==='profile')&&(!/^\d{15}$/.test(studentId)||!/^\d{1,3}$/.test(cohort)||Number(cohort)<1)){
+   const message='Nhập mã sinh viên gồm 15 chữ số và khóa bằng số, ví dụ 65.'
    if(kind==='profile')alert(message);else showAuthMessage(message)
    return
   }
@@ -197,7 +197,7 @@ app.addEventListener('submit',async e=>{
     if(result.data.session){
      await auth.auth.signOut({scope:'local'})
      setAccount(null)
-     go('login');showAuthMessage('Đã tạo tài khoản. Bạn có thể đăng nhập ngay.')
+     go('login');showAuthMessage('Đã tạo tài khoản và lưu thông tin thẻ. Bạn có thể đăng nhập ngay.')
     }
     else{go('login');showAuthMessage('Nếu email có thể đăng ký, hãy mở thư xác nhận rồi đăng nhập.')}
    }break
